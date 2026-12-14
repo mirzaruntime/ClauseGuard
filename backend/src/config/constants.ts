@@ -29,3 +29,9 @@ export const OBLIGATION_STATUS_TRANSITIONS: Record<
   rejected: ['potential'],
   completed: ['confirmed'],
 };
+
+/** Only human-confirmed obligations remain actionable for reminder delivery. */
+export const REMINDER_ELIGIBLE_OBLIGATION_STATUSES: readonly ObligationStatus[] = [
+  'confirmed',
+  'overdue',
+];

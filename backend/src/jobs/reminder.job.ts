@@ -4,6 +4,7 @@ import { Obligation } from '../models/Obligation';
 import { env } from '../config/env';
 import { logger } from '../utils/logger';
 import { deliverNotification } from '../services/notification.service';
+import { REMINDER_ELIGIBLE_OBLIGATION_STATUSES } from '../config/constants';
 import type { ReminderChannel } from '../types';
 
 /** A claim older than this is treated as abandoned (process crashed mid-delivery). */
@@ -109,13 +110,13 @@ async function dispatchOne(reminder: ReminderDocument): Promise<'sent' | 'failed
     return 'failed';
   }
 
-  if (obligation.status === 'rejected' || obligation.status === 'completed') {
+  if (!REMINDER_ELIGIBLE_OBLIGATION_STATUSES.includes(obligation.status)) {
     await Reminder.updateOne(
       { _id: reminder._id },
       {
         $set: {
           status: 'cancelled',
-          lastError: `Obligation is ${obligation.status}`,
+          lastError: `Obligation is not eligible for reminders (${obligation.status})`,
           claimedAt: null,
         },
       },

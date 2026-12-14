@@ -24,6 +24,7 @@ router.post(
 );
 router.get('/', validate(listContractsSchema), contractController.list);
 router.get('/:id', validate(contractIdSchema), contractController.getById);
+router.post('/:id/retry', validate(contractIdSchema), contractController.retryProcessing);
 router.delete('/:id', validate(contractIdSchema), contractController.remove);
 
 export default router;

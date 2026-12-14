@@ -11,11 +11,14 @@
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/server.js",
-    "test": "cross-env NODE_ENV=test jest --runInBand",
-    "test:watch": "cross-env NODE_ENV=test jest --watch",
+    "test": "npm run test:unit",
+    "test:unit": "cross-env NODE_ENV=test tsx tests/runSafeJest.ts unit",
+    "test:integration": "cross-env NODE_ENV=test NODE_OPTIONS=--experimental-vm-modules tsx tests/runSafeJest.ts integration",
+    "test:watch": "cross-env NODE_ENV=test tsx tests/runSafeJest.ts unit --watch",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:indexes": "node dist/scripts/createIndexes.js"
   },
   "dependencies": {
     "axios": "^1.21.0",

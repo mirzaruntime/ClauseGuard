@@ -2,7 +2,8 @@ import path from 'node:path';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 
-dotenv.config();
+// Tests must never import credentials from a developer or production .env file.
+if (process.env.NODE_ENV !== 'test') dotenv.config();
 
 const booleanish = z
   .enum(['true', 'false'])
@@ -12,12 +13,13 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
 
-  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required').optional(),
 
   JWT_SECRET: z
     .string()
     .min(32, 'JWT_SECRET must be at least 32 characters long'),
   JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  AUTH_COOKIE_SAME_SITE: z.enum(['strict', 'lax', 'none']).default('lax'),
 
   FRONTEND_URL: z.string().url().optional(),
   EMAIL_ENABLED: booleanish.default(true),
@@ -46,6 +48,7 @@ const envSchema = z.object({
 
   UPLOAD_DIR: z.string().min(1).default('uploads'),
   MAX_FILE_SIZE: z.coerce.number().int().positive().default(10 * 1024 * 1024),
+  DOCUMENT_STORAGE: z.enum(['filesystem', 'gridfs']).default('filesystem'),
 
   CORS_ORIGIN: z.string().trim().min(1).default('*'),
 
@@ -62,6 +65,14 @@ const envSchema = z.object({
 
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error', 'silent']).default('info'),
 }).superRefine((value, context) => {
+  if (value.NODE_ENV !== 'test' && !value.MONGODB_URI) {
+    context.addIssue({
+      code: 'custom',
+      path: ['MONGODB_URI'],
+      message: 'MONGODB_URI is required',
+    });
+  }
+
   const configuredOrigins = value.CORS_ORIGIN.split(',').map((origin) => origin.trim());
   const hasWildcardOrigin = configuredOrigins.includes('*');
 
@@ -155,6 +166,7 @@ export type AppEnv = z.infer<typeof envSchema> & {
   isDevelopment: boolean;
   uploadDirAbsolute: string;
   corsOrigins: string[] | string;
+  authCookieMaxAgeMs: number;
 };
 
 /**
@@ -173,9 +185,15 @@ function loadEnv(): AppEnv {
 
   const value = parsed.data;
   const corsOrigin = value.CORS_ORIGIN.trim();
+  const jwtDuration = /^(\d+)(s|m|h|d)$/.exec(value.JWT_EXPIRES_IN);
+  if (!jwtDuration) {
+    throw new Error('JWT_EXPIRES_IN must use a duration such as 900s, 15m, 12h, or 7d');
+  }
+  const durationUnitMs = { s: 1_000, m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
 
   return {
     ...value,
+    authCookieMaxAgeMs: Number(jwtDuration[1]) * durationUnitMs[jwtDuration[2] as keyof typeof durationUnitMs],
     isProduction: value.NODE_ENV === 'production',
     isTest: value.NODE_ENV === 'test',
     isDevelopment: value.NODE_ENV === 'development',

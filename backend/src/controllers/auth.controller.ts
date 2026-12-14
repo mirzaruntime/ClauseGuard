@@ -3,15 +3,18 @@ import * as authService from '../services/auth.service';
 import { requireUser } from '../middleware/auth';
 import { sendCreated, sendSuccess } from '../utils/apiResponse';
 import { asyncHandler } from '../utils/asyncHandler';
+import { clearAuthCookies, setAuthCookies } from '../utils/authCookies';
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
   const result = await authService.register(req.body);
-  sendCreated(res, result, 'Account created successfully');
+  setAuthCookies(res, result.token);
+  sendCreated(res, { user: result.user }, 'Account created successfully');
 });
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
   const result = await authService.login(req.body);
-  sendSuccess(res, result, 'Signed in successfully');
+  setAuthCookies(res, result.token);
+  sendSuccess(res, { user: result.user }, 'Signed in successfully');
 });
 
 export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
@@ -33,4 +36,11 @@ export const me = asyncHandler(async (req: Request, res: Response) => {
   const { user } = requireUser(req);
   const profile = await authService.getCurrentUser(user.id);
   sendSuccess(res, { user: profile });
+});
+
+export const logout = asyncHandler(async (req: Request, res: Response) => {
+  const { user } = requireUser(req);
+  await authService.logout(user.id);
+  clearAuthCookies(res);
+  sendSuccess(res, null, 'Signed out successfully');
 });

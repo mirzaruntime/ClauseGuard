@@ -1,4 +1,4 @@
-import { Types, type FilterQuery } from 'mongoose';
+import mongoose, { Types, type FilterQuery } from 'mongoose';
 import { Contract, type ContractDocument, type IContract } from '../models/Contract';
 import { Obligation } from '../models/Obligation';
 import { Reminder } from '../models/Reminder';
@@ -9,7 +9,7 @@ import { toObjectId } from '../utils/objectId';
 import type { PaginatedResult } from '../types';
 import type { ListContractsQuery } from '../validators/contract.validator';
 import { removeDocument, sanitizeFileName, storeDocument } from './document.service';
-import { enqueueContractProcessing } from './processing.service';
+import * as processingService from './processing.service';
 
 export interface UploadContractInput {
   ownerId: string;
@@ -43,7 +43,7 @@ export async function uploadContract(input: UploadContractInput): Promise<Contra
     });
   } catch (error) {
     // Never leave an orphaned file behind if the database write fails.
-    await removeDocument(stored.fileReference);
+    await removeDocument(stored.fileReference, input.ownerId);
     throw error;
   }
 
@@ -53,7 +53,79 @@ export async function uploadContract(input: UploadContractInput): Promise<Contra
     fileSize: stored.size,
   });
 
-  enqueueContractProcessing(contract.id);
+  void processingService.enqueueContractProcessing(contract.id).catch(() => {
+    // Processing errors are recorded on the contract and do not affect upload success.
+  });
+
+  return contract;
+}
+
+/** Re-queues a failed contract once, scoped to its owner. */
+export async function retryContractProcessing(
+  ownerId: string,
+  contractId: string,
+): Promise<ContractDocument> {
+  const ownerObjectId = toObjectId(ownerId, 'user');
+  const contractObjectId = toObjectId(contractId, 'contract');
+  const contract = await Contract.findOneAndUpdate(
+    { _id: contractObjectId, ownerId: ownerObjectId, status: 'failed' },
+    {
+      $set: { status: 'uploaded', processingError: null },
+      $unset: {
+        pageCount: 1,
+        extractedTextLength: 1,
+        textTruncated: 1,
+        contractSummary: 1,
+        analyzedAt: 1,
+      },
+    },
+    { new: true, runValidators: true },
+  );
+
+  if (!contract) {
+    const ownedContract = await Contract.findOne({ _id: contractObjectId, ownerId: ownerObjectId })
+      .select('_id status')
+      .lean();
+    if (!ownedContract) throw ApiError.notFound('Contract not found', 'CONTRACT_NOT_FOUND');
+    throw ApiError.conflict(
+      'Only a failed contract can be retried',
+      'CONTRACT_NOT_FAILED',
+    );
+  }
+
+  // A failed insertMany may have persisted only some AI candidates. They have
+  // not completed the review workflow, so replace only these unconfirmed rows.
+  try {
+    await Obligation.deleteMany({
+      contractId: contractObjectId,
+      ownerId: ownerObjectId,
+      aiGenerated: true,
+      status: 'potential',
+    });
+  } catch (error) {
+    await Contract.updateOne(
+      { _id: contractObjectId, ownerId: ownerObjectId, status: 'uploaded' },
+      {
+        $set: {
+          status: 'failed',
+          processingError: {
+            stage: 'persistence',
+            code: 'RETRY_PREPARATION_FAILED',
+            message: 'Could not prepare contract for retry',
+            occurredAt: new Date(),
+          },
+        },
+      },
+    );
+    throw error;
+  }
+
+  logger.info('contract.processing_retried', { contractId, ownerId });
+  void import('../jobs/contract-processing.worker').then(({ retryQueuedContractProcessing }) =>
+    retryQueuedContractProcessing(contract.id),
+  ).catch(() => {
+    // Processing errors are recorded on the contract and do not affect this response.
+  });
 
   return contract;
 }
@@ -67,7 +139,7 @@ export async function listContracts(
   if (query.search) {
     // Escaped so user input cannot be used as a regular expression.
     const escaped = query.search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    filter.title = { $regex: escaped, $options: 'i' };
+    filter.title = mongoose.trusted({ $regex: escaped, $options: 'i' });
   }
 
   const sort: Record<string, 1 | -1> = { [query.sortBy]: query.sortOrder === 'asc' ? 1 : -1 };
@@ -120,7 +192,7 @@ export async function deleteContract(ownerId: string, contractId: string): Promi
   await Reminder.deleteMany({ contractId: contractObjectId, ownerId: contract.ownerId });
   await Obligation.deleteMany({ contractId: contractObjectId, ownerId: contract.ownerId });
   await Contract.deleteOne({ _id: contractObjectId, ownerId: contract.ownerId });
-  await removeDocument(contract.fileReference);
+  await removeDocument(contract.fileReference, String(contract.ownerId));
 
   logger.info('contract.deleted', { contractId: contract.id, ownerId });
 }

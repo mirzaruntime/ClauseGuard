@@ -84,6 +84,7 @@ Every variable is validated at startup by a Zod schema in `src/config/env.ts`. I
 | `MONGODB_URI` | **yes** | — | MongoDB connection string |
 | `JWT_SECRET` | **yes** | — | Minimum 32 characters. Generate with `openssl rand -hex 32` |
 | `JWT_EXPIRES_IN` | no | `7d` | Token lifetime |
+| `AUTH_COOKIE_SAME_SITE` | no | `lax` | `strict` | `lax` | `none`; use `none` only for cross-site frontend/backend origins. Production cookies are Secure. |
 | `BCRYPT_SALT_ROUNDS` | no | `12` | Cost factor, 8â€“15 |
 | `FRONTEND_URL` | no; required in production | — | HTTPS URL in production; used to construct links in email |
 | `RESEND_API_KEY` | no; required in production | — | Resend API key for email delivery |
@@ -99,6 +100,7 @@ Every variable is validated at startup by a Zod schema in `src/config/env.ts`. I
 | `AI_MAX_INPUT_CHARS` | no | `120000` | Text beyond this is truncated before analysis |
 | `UPLOAD_DIR` | no | `uploads` | Relative paths resolve from the project root |
 | `MAX_FILE_SIZE` | no | `10485760` | 10 MB, in bytes |
+| `DOCUMENT_STORAGE` | no | `filesystem` | `filesystem` for local development; `gridfs` for MongoDB-backed storage shared by API instances |
 | `CORS_ORIGIN` | no | `*` in development/test | `*` is allowed only outside production; use comma-separated HTTPS origins in production |
 | `RATE_LIMIT_WINDOW_MS` | no | `900000` | 15 minutes |
 | `RATE_LIMIT_MAX` | no | `300` | Global bucket |
@@ -120,13 +122,13 @@ Every variable is validated at startup by a Zod schema in `src/config/env.ts`. I
 **Docker (quickest):**
 
 ```bash
-docker run -d --name clauseguard-mongo -p 27017:27017 mongo:7
+docker run -d --name clauseguard-mongo -p 27018:27018 mongo:7 --port 27018
 ```
 
 Then set:
 
 ```
-MONGODB_URI=mongodb://127.0.0.1:27017/clauseguard
+MONGODB_URI=mongodb://127.0.0.1:27018/clauseguard
 ```
 
 **MongoDB Atlas:** create a cluster, add your IP to the access list, and use the provided SRV string:
@@ -135,7 +137,7 @@ MONGODB_URI=mongodb://127.0.0.1:27017/clauseguard
 MONGODB_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/clauseguard?retryWrites=true&w=majority
 ```
 
-Indexes are created automatically outside production (`autoIndex` is off in production — build them as part of your deploy). The indexes the application relies on:
+Indexes are created automatically outside production (`autoIndex` is off in production). After building a release, run `npm run db:indexes` against the target database before starting application instances. This command calls each model's additive `createIndexes()` operation; it does not drop unrelated indexes. Resolve any duplicate-data errors before deploying code that depends on a unique index. The indexes the application relies on:
 
 - `User.email` — unique
 - `Contract.ownerId`, `Contract.status`, `(ownerId, createdAt)`, `(ownerId, status)`
@@ -166,6 +168,7 @@ No business logic changes, because nothing outside that folder knows which provi
 ```bash
 npm run dev        # watch mode via tsx
 npm run build      # compile TypeScript to dist/
+npm run db:indexes # add declared MongoDB indexes for the configured database
 npm start          # run the compiled build
 npm run typecheck  # type check without emitting
 npm run lint       # ESLint
@@ -198,7 +201,7 @@ The suite is in two halves.
 **Database-backed** — full API flows, the contract pipeline, the obligation review workflow, the reminder scheduler, and cross-user isolation. These run **only** when `TEST_MONGODB_URI` is set:
 
 ```bash
-TEST_MONGODB_URI=mongodb://127.0.0.1:27017/clauseguard-test npm test
+TEST_MONGODB_URI=mongodb://127.0.0.1:27018/clauseguard_test_phase1_11917dae-114a-432b-8140-aec62de5e8c5?directConnection=true npm test
 ```
 
 Without it they report as **skipped**, not passed. Point it at a **disposable database** — the suite clears collections between tests and drops the database at the end.
@@ -466,15 +469,15 @@ Rules the codebase follows: controllers contain no business logic; all business 
 These are deliberate boundaries of this build, not oversights:
 
 1. **Email delivery depends on external configuration.** The default reminder channel is `log`, which writes a structured event to the application log. The `email` channel is implemented through Resend and requires `RESEND_API_KEY`, `EMAIL_FROM`, and a sender domain verified with Resend. Resend test mode may restrict recipients. Real email delivery has not been verified for this repository. Email errors can cause retries and eventually mark a reminder failed.
-2. **Processing runs in-process.** Analysis is handed off the request cycle with `setImmediate`, not a durable queue, so work in flight is lost if the process dies mid-analysis. `enqueueContractProcessing()` is the single seam where BullMQ or SQS would go.
+2. **Processing uses a MongoDB job queue and lease-based worker.** Jobs survive process restarts, concurrent workers claim them atomically, expired leases are reclaimed, and partial unconfirmed AI suggestions are cleared before a recovered attempt. Expected processing failures become terminal and use the owner-authorized retry route. Monitor queued and failed job counts.
 3. **The scheduler is in-process.** The atomic claim makes multi-instance operation safe, but each instance runs its own cron. For horizontal scaling, run one instance with `SCHEDULER_ENABLED=true` and the rest with it off.
-4. **File storage is local disk.** Fine for one node; multi-node deployments need shared storage. `services/document.service.ts` has a narrow surface (`store`/`read`/`remove`) specifically so it can be replaced with S3.
+4. **File storage can use local disk or MongoDB GridFS.** Local storage is for development or a single node with a persistent volume. Set `DOCUMENT_STORAGE=gridfs` for shared persistent storage across API instances. Existing filesystem references remain on disk and are not migrated; retain their volume or plan a separately approved migration before removing it. For high-volume deployments, evaluate managed S3-compatible object storage and its separate backup/retention policy.
 5. **No OCR.** Scanned or image-only PDFs are rejected with `PDF_NO_TEXT_LAYER` rather than silently producing empty analysis.
 6. **Long contracts are truncated**, not chunked, at `AI_MAX_INPUT_CHARS`. The contract is flagged `textTruncated` and the model is told. Chunk-and-merge would be the next step.
-7. **No refresh tokens or revocation list.** Access tokens are valid until they expire; deleting the user is the only immediate revocation. Add a token version field or a denylist if you need sign-out-everywhere.
+7. **No refresh-token endpoint exists.** The browser session uses an HttpOnly cookie with the same lifetime as the access JWT; it does not silently refresh. Logout and password changes increment the user's token version and revoke issued tokens.
 8. **No role system.** Every resource is owned by exactly one user; there is no sharing, no team, no admin.
 9. **Rate limiting is in-memory.** Counters are per-process and reset on restart; use a shared store (Redis) behind a load balancer.
-10. **Database-backed tests require a MongoDB instance.** Without `TEST_MONGODB_URI` they are skipped, not passed.
+10. **Database-backed tests require an isolated MongoDB instance.** Configure `TEST_MONGODB_URI` and `TEST_MONGODB_APPROVED_TARGET` for a disposable test database; the guarded runner fails closed when either is missing.
 11. **Deployment security settings need review.** Production startup requires explicit HTTPS CORS origins. Non-production wildcard mode disables credentialed CORS. The `log` reminder channel records delivery metadata and identifiers without obligation titles or reminder messages.
 
 ---

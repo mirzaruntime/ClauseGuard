@@ -9,7 +9,6 @@ import { extractPdfText } from './pdf.service';
 import { analyzeContractText, isAiConfigured } from './ai';
 
 type Stage = 'extraction' | 'analysis' | 'persistence';
-
 async function setStatus(contractId: string, status: ContractStatus): Promise<void> {
   await Contract.updateOne({ _id: contractId }, { $set: { status } });
 }
@@ -76,7 +75,9 @@ async function persistObligations(
  * Each stage updates the contract status so clients can poll progress, and any
  * failure is recorded on the contract rather than thrown into the request cycle.
  */
-export async function processContract(contractId: string): Promise<void> {
+export async function processContract(
+  contractId: string,
+): Promise<void> {
   const contract = await Contract.findById(contractId);
   if (!contract) {
     logger.warn('contract.processing_skipped_missing', { contractId });
@@ -102,7 +103,7 @@ export async function processContract(contractId: string): Promise<void> {
 
   try {
     await setStatus(contractId, 'processing');
-    const buffer = await readDocument(contract.fileReference);
+    const buffer = await readDocument(contract.fileReference, undefined, ownerId);
     const extracted = await extractPdfText(buffer);
 
     extractedText = extracted.text;
@@ -163,13 +164,8 @@ export async function processContract(contractId: string): Promise<void> {
  * This is the single seam where a real queue (BullMQ, SQS, ...) would be
  * introduced: replace this body with a job enqueue and nothing else changes.
  */
-export function enqueueContractProcessing(contractId: string): void {
-  setImmediate(() => {
-    processContract(contractId).catch((error: unknown) => {
-      logger.error('contract.processing_unhandled', {
-        contractId,
-        error: error instanceof Error ? error : new Error(String(error)),
-      });
-    });
-  });
+export function enqueueContractProcessing(contractId: string): Promise<void> {
+  return import('../jobs/contract-processing.worker').then(({ queueContractProcessing }) =>
+    queueContractProcessing(contractId),
+  );
 }

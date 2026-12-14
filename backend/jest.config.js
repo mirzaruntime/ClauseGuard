@@ -4,7 +4,11 @@ module.exports = {
   testEnvironment: 'node',
   roots: ['<rootDir>/tests'],
   testMatch: ['**/*.test.ts'],
-  setupFiles: ['<rootDir>/tests/helpers/setupEnv.ts'],
+  setupFiles: [
+    '<rootDir>/tests/helpers/setupEnv.ts',
+    '<rootDir>/tests/helpers/testNetworkGuard.ts',
+  ],
+  globalSetup: '<rootDir>/tests/helpers/verifyTestRun.cjs',
   clearMocks: true,
   restoreMocks: true,
   testTimeout: 20000,

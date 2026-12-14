@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import mongoose from 'mongoose';
+import { Readable } from 'node:stream';
 import { env } from '../config/env';
 import { PDF_MAGIC_BYTES } from '../config/constants';
 import { ApiError } from '../utils/ApiError';
@@ -11,6 +13,12 @@ export interface StoredDocument {
   fileReference: string;
   checksum: string;
   size: number;
+}
+
+export interface DocumentStore {
+  store(ownerId: string, buffer: Buffer): Promise<StoredDocument>;
+  read(fileReference: string, ownerId?: string): Promise<Buffer>;
+  remove(fileReference: string, ownerId?: string): Promise<void>;
 }
 
 /**
@@ -39,6 +47,7 @@ function resolveAbsolutePath(fileReference: string): string {
 }
 
 export async function ensureUploadDirectory(): Promise<void> {
+  if (env.DOCUMENT_STORAGE === 'gridfs') return;
   await fs.mkdir(env.uploadDirAbsolute, { recursive: true });
 }
 
@@ -64,6 +73,11 @@ export function sanitizeFileName(originalName: string): string {
 
 export async function storeDocument(ownerId: string, buffer: Buffer): Promise<StoredDocument> {
   assertPdfBuffer(buffer);
+
+  if (env.DOCUMENT_STORAGE === 'gridfs') {
+    return storeInGridFs(ownerId, buffer);
+  }
+
   await ensureUploadDirectory();
 
   const ownerDirectory = ownerId.replace(/[^a-f0-9]/gi, '');
@@ -84,17 +98,47 @@ export async function storeDocument(ownerId: string, buffer: Buffer): Promise<St
   };
 }
 
-export async function readDocument(fileReference: string): Promise<Buffer> {
+export async function readDocument(
+  fileReference: string,
+  onReadError?: (error: unknown) => void,
+  ownerId?: string,
+): Promise<Buffer> {
+  if (fileReference.startsWith('gridfs:')) {
+    try {
+      return await readFromGridFs(fileReference, ownerId);
+    } catch (error) {
+      try { onReadError?.(error); } catch { /* diagnostics are best-effort */ }
+      if (error instanceof ApiError) throw error;
+      throw ApiError.notFound('Stored contract file could not be read', 'FILE_NOT_FOUND');
+    }
+  }
+
   const absolutePath = resolveAbsolutePath(fileReference);
   try {
     return await fs.readFile(absolutePath);
-  } catch {
+  } catch (error) {
+    try {
+      onReadError?.(error);
+    } catch {
+      // A diagnostic callback must not replace the safe application error.
+    }
     throw ApiError.notFound('Stored contract file could not be read', 'FILE_NOT_FOUND');
   }
 }
 
 /** Best-effort deletion; a missing file is not an error. */
-export async function removeDocument(fileReference: string): Promise<void> {
+export async function removeDocument(fileReference: string, ownerId?: string): Promise<void> {
+  if (fileReference.startsWith('gridfs:')) {
+    try {
+      await removeFromGridFs(fileReference, ownerId);
+    } catch (error) {
+      logger.warn('Failed to delete stored document', {
+        code: (error as NodeJS.ErrnoException).code ?? 'GRIDFS_DELETE_FAILED',
+      });
+    }
+    return;
+  }
+
   try {
     await fs.unlink(resolveAbsolutePath(fileReference));
   } catch (error) {
@@ -103,4 +147,63 @@ export async function removeDocument(fileReference: string): Promise<void> {
       logger.warn('Failed to delete stored document', { code });
     }
   }
+}
+
+const GRIDFS_REFERENCE_PATTERN = /^gridfs:([a-f\d]{24}):([\da-f-]{36}\.pdf)$/i;
+const GRIDFS_BUCKET_NAME = 'contractFiles';
+
+function getGridFsBucket(): mongoose.mongo.GridFSBucket {
+  const db = mongoose.connection.db;
+  if (!db) throw ApiError.serviceUnavailable('Document storage is not connected', 'STORAGE_UNAVAILABLE');
+  return new mongoose.mongo.GridFSBucket(db, { bucketName: GRIDFS_BUCKET_NAME });
+}
+
+function parseGridFsReference(fileReference: string, expectedOwnerId?: string) {
+  const match = GRIDFS_REFERENCE_PATTERN.exec(fileReference);
+  if (!match || (expectedOwnerId && match[1].toLowerCase() !== expectedOwnerId.toLowerCase())) {
+    throw ApiError.badRequest('Invalid file reference', 'INVALID_FILE_REFERENCE');
+  }
+  return { ownerId: match[1], fileName: `${match[1]}/${match[2]}` };
+}
+
+async function storeInGridFs(ownerId: string, buffer: Buffer): Promise<StoredDocument> {
+  if (!/^[a-f\d]{24}$/i.test(ownerId)) {
+    throw ApiError.badRequest('Invalid owner identifier', 'INVALID_ID');
+  }
+  const id = `${randomUUID()}.pdf`;
+  const fileName = `${ownerId}/${id}`;
+  const bucket = getGridFsBucket();
+  await new Promise<void>((resolve, reject) => {
+    const upload = bucket.openUploadStream(fileName, {
+      contentType: 'application/pdf',
+      metadata: { ownerId },
+    });
+    upload.once('error', reject);
+    upload.once('finish', () => resolve());
+    Readable.from(buffer).pipe(upload);
+  });
+  return {
+    fileReference: `gridfs:${ownerId}:${id}`,
+    checksum: createHash('sha256').update(buffer).digest('hex'),
+    size: buffer.length,
+  };
+}
+
+async function readFromGridFs(fileReference: string, expectedOwnerId?: string): Promise<Buffer> {
+  const { ownerId, fileName } = parseGridFsReference(fileReference, expectedOwnerId);
+  const bucket = getGridFsBucket();
+  const file = await bucket.find({ filename: fileName, 'metadata.ownerId': ownerId }).next();
+  if (!file) throw ApiError.notFound('Stored contract file could not be read', 'FILE_NOT_FOUND');
+  const chunks: Buffer[] = [];
+  for await (const chunk of bucket.openDownloadStream(file._id)) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks);
+}
+
+async function removeFromGridFs(fileReference: string, expectedOwnerId?: string): Promise<void> {
+  const { ownerId, fileName } = parseGridFsReference(fileReference, expectedOwnerId);
+  const bucket = getGridFsBucket();
+  const file = await bucket.find({ filename: fileName, 'metadata.ownerId': ownerId }).next();
+  if (file) await bucket.delete(file._id);
 }

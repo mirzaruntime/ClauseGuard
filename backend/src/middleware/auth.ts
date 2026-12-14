@@ -4,6 +4,22 @@ import { ApiError } from '../utils/ApiError';
 import { extractBearerToken, verifyAccessToken } from '../utils/jwt';
 import { asyncHandler } from '../utils/asyncHandler';
 import type { AuthenticatedRequest } from '../types';
+import { ACCESS_COOKIE_NAME } from '../utils/authCookies';
+
+function readCookie(request: Request, name: string): string | undefined {
+  const header = request.headers.cookie;
+  if (!header) return undefined;
+  for (const part of header.split(';')) {
+    const separator = part.indexOf('=');
+    if (separator < 0 || part.slice(0, separator).trim() !== name) continue;
+    try {
+      return decodeURIComponent(part.slice(separator + 1).trim());
+    } catch {
+      return undefined;
+    }
+  }
+  return undefined;
+}
 
 /**
  * Verifies the bearer token and confirms the user still exists.
@@ -11,7 +27,7 @@ import type { AuthenticatedRequest } from '../types';
  */
 export const authenticate = asyncHandler(
   async (req: Request, _res: Response, next: NextFunction) => {
-    const token = extractBearerToken(req.headers.authorization);
+    const token = extractBearerToken(req.headers.authorization) ?? readCookie(req, ACCESS_COOKIE_NAME);
     if (!token) {
       throw ApiError.unauthorized('Authentication token is missing', 'MISSING_TOKEN');
     }

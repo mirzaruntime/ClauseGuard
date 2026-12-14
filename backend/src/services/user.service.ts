@@ -23,8 +23,12 @@ export async function changePassword(userId: string, input: ChangePasswordInput)
     throw ApiError.unauthorized('Current password is incorrect', 'INVALID_CREDENTIALS');
   }
 
-  user.passwordHash = await hashPassword(input.newPassword);
-  await user.save();
+  const passwordHash = await hashPassword(input.newPassword);
+  const result = await User.updateOne(
+    { _id: user._id },
+    { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
+  );
+  if (result.matchedCount === 0) throw ApiError.notFound('User not found', 'USER_NOT_FOUND');
 
   logger.info('user.password_changed', { userId });
 }

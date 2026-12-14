@@ -8,6 +8,7 @@ import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFound';
 import { globalRateLimiter } from './middleware/rateLimit';
 import { requestContext } from './middleware/requestContext';
+import { csrfProtection } from './middleware/csrf';
 
 /** Builds the Express application. No listening, no database - import-safe for tests. */
 export function createApp(): Express {
@@ -31,7 +32,7 @@ export function createApp(): Express {
       // Wildcard mode is retained for local development without credentials.
       credentials: env.corsOrigins !== '*',
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
     }),
   );
 
@@ -39,6 +40,7 @@ export function createApp(): Express {
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
 
   app.use(requestContext);
+  app.use(csrfProtection);
   app.use(globalRateLimiter);
 
   app.use(API_BASE_PATH, routes);

@@ -8,23 +8,40 @@ import { logger } from '../utils/logger';
 
 /**
  * pdf.js is loaded through its ESM legacy build, which supports Node extraction.
- * Node 22.13+ can synchronously require ESM modules without a VM import hook;
- * loading remains deferred so callers that never touch PDFs do not load it.
+ * Loading remains deferred so callers that never touch PDFs do not load it.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type PdfJsModule = any;
 let pdfjsModule: PdfJsModule | null = null;
-const nativeRequire = createRequire(__filename);
+const packageResolver = createRequire(__filename);
+
+export interface PdfExtractionDiagnostics {
+  onOriginalError?: (error: unknown) => void;
+  onWarning?: (warning: { name: string; reason: string }) => void;
+}
+
+function notifyDiagnostic(callback: (() => void) | undefined): void {
+  try {
+    callback?.();
+  } catch {
+    // Diagnostics must not replace the original PDF processing result.
+  }
+}
 
 function pdfJsEntry(): string {
-  return nativeRequire.resolve('pdfjs-dist/legacy/build/pdf.mjs');
+  return packageResolver.resolve('pdfjs-dist/legacy/build/pdf.mjs');
 }
 
 async function loadPdfJs(): Promise<PdfJsModule> {
-  if (!pdfjsModule) {
-    const entry = pdfJsEntry();
-    pdfjsModule = nativeRequire(entry);
-  }
+  if (pdfjsModule) return pdfjsModule;
+
+  // Initiate dynamic import from a native CommonJS loader outside Jest's
+  // per-test VM. The VM callback can otherwise be torn down while background
+  // contract processing is still awaiting PDF.js.
+  const loader = packageResolver('./pdfjs-loader.cjs') as {
+    load(entry: string): Promise<PdfJsModule>;
+  };
+  pdfjsModule = await loader.load(pdfJsEntry());
   return pdfjsModule;
 }
 
@@ -77,7 +94,8 @@ export function truncateForAi(
   };
 }
 
-function translatePdfError(error: unknown): ApiError {
+function translatePdfError(error: unknown, diagnostics?: PdfExtractionDiagnostics): ApiError {
+  notifyDiagnostic(() => diagnostics?.onOriginalError?.(error));
   const name = (error as { name?: string })?.name ?? '';
   const message = error instanceof Error ? error.message : String(error);
 
@@ -89,6 +107,7 @@ function translatePdfError(error: unknown): ApiError {
   }
 
   logger.warn('PDF parsing failed', { reason: message.slice(0, 200), name });
+  notifyDiagnostic(() => diagnostics?.onWarning?.({ name, reason: message.slice(0, 200) }));
 
   return ApiError.badRequest(
     'The PDF could not be read. It may be corrupt or in an unsupported format.',
@@ -103,7 +122,10 @@ function translatePdfError(error: unknown): ApiError {
  * not hold every page's render state in memory at once. Encrypted,
  * scanned/image-only and corrupt PDFs surface as operational errors.
  */
-export async function extractPdfText(buffer: Buffer): Promise<ExtractedDocument> {
+export async function extractPdfText(
+  buffer: Buffer,
+  diagnostics?: PdfExtractionDiagnostics,
+): Promise<ExtractedDocument> {
   if (!buffer || buffer.length === 0) {
     throw ApiError.badRequest('Uploaded file is empty', 'EMPTY_FILE');
   }
@@ -126,8 +148,14 @@ export async function extractPdfText(buffer: Buffer): Promise<ExtractedDocument>
     });
     document = await loadingTask.promise;
   } catch (error) {
-    await loadingTask?.destroy().catch(() => undefined);
-    throw translatePdfError(error);
+    // Preserve and report the triggering error even if resource cleanup fails.
+    notifyDiagnostic(() => diagnostics?.onOriginalError?.(error));
+    try {
+      await loadingTask?.destroy();
+    } catch {
+      // Cleanup is best-effort; do not replace the parsing exception.
+    }
+    throw translatePdfError(error, { onWarning: diagnostics?.onWarning });
   }
 
   const pageCount: number = document.numPages ?? 0;
@@ -151,7 +179,7 @@ export async function extractPdfText(buffer: Buffer): Promise<ExtractedDocument>
       }
     }
   } catch (error) {
-    throw translatePdfError(error);
+    throw translatePdfError(error, diagnostics);
   } finally {
     await document.cleanup().catch(() => undefined);
     await loadingTask.destroy().catch(() => undefined);

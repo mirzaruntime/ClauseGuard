@@ -151,3 +151,10 @@ export async function getCurrentUser(userId: string): Promise<SafeUser> {
   if (!user) throw ApiError.notFound('User not found', 'USER_NOT_FOUND');
   return user.toSafeJSON();
 }
+
+/** Revokes every access token issued before this logout by advancing tokenVersion. */
+export async function logout(userId: string): Promise<void> {
+  const result = await User.updateOne({ _id: userId }, { $inc: { tokenVersion: 1 } });
+  if (result.matchedCount === 0) throw ApiError.notFound('User not found', 'USER_NOT_FOUND');
+  logger.info('user.logged_out', { userId });
+}

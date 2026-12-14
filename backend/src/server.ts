@@ -23,6 +23,7 @@ async function shutdown(
   signal: string,
   logger: Logger,
   stopScheduler: () => Promise<void>,
+  stopProcessingWorker: () => Promise<void>,
   disconnectDatabase: () => Promise<void>,
   exitCode = 0,
 ): Promise<void> {
@@ -44,6 +45,7 @@ async function shutdown(
         server?.close((error) => (error ? reject(error) : resolve()));
       });
     }
+    await stopProcessingWorker();
     await disconnectDatabase();
     logger.info('server.shutdown_complete');
     clearTimeout(forceExit);
@@ -77,6 +79,10 @@ async function bootstrap(): Promise<void> {
   const { ensureUploadDirectory } = await import('./services/document.service');
   const { isAiConfigured } = await import('./services/ai');
   const { startScheduler, stopScheduler } = await import('./jobs');
+  const {
+    startContractProcessingWorker,
+    stopContractProcessingWorker,
+  } = await import('./jobs/contract-processing.worker');
 
   // --- Dependencies --------------------------------------------------------
   try {
@@ -127,10 +133,18 @@ async function bootstrap(): Promise<void> {
   });
 
   startScheduler();
+  startContractProcessingWorker();
 
   // --- Lifecycle -----------------------------------------------------------
   const stop = (signal: string, code = 0) =>
-    void shutdown(signal, logger, stopScheduler, disconnectDatabase, code);
+    void shutdown(
+      signal,
+      logger,
+      stopScheduler,
+      stopContractProcessingWorker,
+      disconnectDatabase,
+      code,
+    );
 
   process.on('SIGTERM', () => stop('SIGTERM'));
   process.on('SIGINT', () => stop('SIGINT'));

@@ -40,6 +40,12 @@ export const getById = asyncHandler(async (req: Request, res: Response) => {
   sendSuccess(res, { ...details, disclaimer: AI_DISCLAIMER });
 });
 
+export const retryProcessing = asyncHandler(async (req: Request, res: Response) => {
+  const { user } = requireUser(req);
+  const contract = await contractService.retryContractProcessing(user.id, req.params.id as string);
+  sendSuccess(res, { contract }, 'Contract analysis has been queued');
+});
+
 export const remove = asyncHandler(async (req: Request, res: Response) => {
   const { user } = requireUser(req);
   await contractService.deleteContract(user.id, req.params.id as string);

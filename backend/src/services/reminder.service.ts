@@ -5,7 +5,8 @@ import { buildPagination } from '../utils/apiResponse';
 import { toObjectId } from '../utils/objectId';
 import { logger } from '../utils/logger';
 import { isPast } from '../utils/date';
-import type { PaginatedResult, ReminderChannel } from '../types';
+import { REMINDER_ELIGIBLE_OBLIGATION_STATUSES } from '../config/constants';
+import type { ObligationStatus, PaginatedResult, ReminderChannel, ReminderStatus } from '../types';
 import type {
   CreateReminderInput,
   ListRemindersQuery,
@@ -29,6 +30,31 @@ function assertChannelAvailable(channel: ReminderChannel): void {
   }
 }
 
+function assertObligationEligible(status: ObligationStatus): void {
+  if (!REMINDER_ELIGIBLE_OBLIGATION_STATUSES.includes(status)) {
+    throw ApiError.badRequest(
+      `Reminders cannot be created for an obligation with status "${status}"`,
+      'OBLIGATION_NOT_REMINDER_ELIGIBLE',
+    );
+  }
+}
+
+const USER_REMINDER_TRANSITIONS: Record<ReminderStatus, readonly ReminderStatus[]> = {
+  scheduled: ['scheduled', 'cancelled'],
+  cancelled: ['cancelled', 'scheduled'],
+  failed: ['failed', 'scheduled'],
+  sent: [],
+};
+
+function assertUserReminderTransition(from: ReminderStatus, to: ReminderStatus): void {
+  if (!USER_REMINDER_TRANSITIONS[from].includes(to)) {
+    throw ApiError.badRequest(
+      `A reminder cannot move from "${from}" to "${to}" through this endpoint`,
+      'INVALID_REMINDER_STATUS_TRANSITION',
+    );
+  }
+}
+
 export async function createReminder(
   ownerId: string,
   input: CreateReminderInput,
@@ -36,12 +62,7 @@ export async function createReminder(
   // Ownership of the obligation is verified before anything is created.
   const obligation = await getObligationForOwner(ownerId, input.obligationId);
 
-  if (obligation.status === 'rejected') {
-    throw ApiError.badRequest(
-      'Reminders cannot be created for a rejected obligation',
-      'OBLIGATION_REJECTED',
-    );
-  }
+  assertObligationEligible(obligation.status);
 
   assertFutureDate(input.reminderDate);
   assertChannelAvailable(input.channel as ReminderChannel);
@@ -111,6 +132,17 @@ export async function updateReminder(
 
   if (reminder.status === 'sent') {
     throw ApiError.badRequest('A delivered reminder cannot be modified', 'REMINDER_ALREADY_SENT');
+  }
+
+  if (input.status !== undefined) {
+    // Runtime guard in addition to request validation: service callers cannot
+    // forge dispatcher-owned `sent` or `failed` outcomes.
+    assertUserReminderTransition(reminder.status, input.status as ReminderStatus);
+  }
+
+  if (input.status === 'scheduled' && reminder.status !== 'scheduled') {
+    const obligation = await getObligationForOwner(ownerId, String(reminder.obligationId));
+    assertObligationEligible(obligation.status);
   }
 
   if (input.reminderDate !== undefined) {

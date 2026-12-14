@@ -9,7 +9,11 @@ mongoose.set('sanitizeFilter', true);
 let connectionPromise: Promise<typeof mongoose> | null = null;
 
 /** Connects to MongoDB once; repeated calls reuse the same connection promise. */
-export async function connectDatabase(uri: string = env.MONGODB_URI): Promise<typeof mongoose> {
+export async function connectDatabase(uri?: string): Promise<typeof mongoose> {
+  const connectionUri = uri ?? env.MONGODB_URI;
+  if (!connectionUri) {
+    throw new Error('MONGODB_URI is required to connect to MongoDB');
+  }
   if (mongoose.connection.readyState === 1) return mongoose;
   if (connectionPromise) return connectionPromise;
 
@@ -19,7 +23,7 @@ export async function connectDatabase(uri: string = env.MONGODB_URI): Promise<ty
     logger.error('MongoDB connection error', { error }),
   );
 
-  connectionPromise = mongoose.connect(uri, {
+  connectionPromise = mongoose.connect(connectionUri, {
     serverSelectionTimeoutMS: 10_000,
     maxPoolSize: 10,
     autoIndex: !env.isProduction,
