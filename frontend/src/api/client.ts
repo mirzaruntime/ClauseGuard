@@ -2,28 +2,20 @@ import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestCo
 import type { ApiError as ApiErrorBody } from '@/types/api';
 
 /**
- * Base URL comes from Vite's build-time env. Nothing secret lives here — the
- * backend is the security authority; this client only carries a bearer token.
+ * Browser authentication uses an HttpOnly cookie. The readable CSRF cookie is
+ * copied to a request header for state-changing API calls.
  */
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
-const TOKEN_STORAGE_KEY = 'clauseguard.token';
-
-export function getStoredToken(): string | null {
-  try {
-    return localStorage.getItem(TOKEN_STORAGE_KEY);
-  } catch {
-    return null;
+function csrfCookieValue(): string | null {
+  if (typeof document === 'undefined') return null;
+  const cookieNames = ['__Host-cg_csrf=', 'cg_csrf='];
+  const entries = document.cookie.split(';').map((part) => part.trim());
+  for (const cookieName of cookieNames) {
+    const entry = entries.find((part) => part.startsWith(cookieName));
+    if (entry) return decodeURIComponent(entry.slice(cookieName.length));
   }
-}
-
-export function setStoredToken(token: string | null): void {
-  try {
-    if (token) localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    else localStorage.removeItem(TOKEN_STORAGE_KEY);
-  } catch {
-    // Storage may be unavailable (private browsing); auth simply won't persist.
-  }
+  return null;
 }
 
 /** Normalised, UI-friendly error shape. Every thrown error from this client is one of these. */
@@ -59,12 +51,14 @@ export function onUnauthorized(listener: UnauthorizedListener): void {
 export const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,
   timeout: 30_000,
+  withCredentials: true,
 });
 
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = getStoredToken();
-  if (token) {
-    config.headers.set('Authorization', `Bearer ${token}`);
+  const method = (config.method ?? 'get').toLowerCase();
+  if (!['get', 'head', 'options'].includes(method)) {
+    const csrfToken = csrfCookieValue();
+    if (csrfToken) config.headers.set('X-CSRF-Token', csrfToken);
   }
   return config;
 });

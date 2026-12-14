@@ -36,8 +36,6 @@ export interface User {
 
 export interface AuthResult {
   user: User;
-  token: string;
-  tokenType: 'Bearer';
 }
 
 export type ContractStatus =

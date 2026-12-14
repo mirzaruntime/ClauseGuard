@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, BellRing, ListChecks, Trash2, ShieldCheck, Sparkles, FileText, Calendar, Layers } from 'lucide-react';
+import { ArrowLeft, BellRing, ListChecks, Trash2, ShieldCheck, Sparkles, FileText, Calendar, Layers, RefreshCw } from 'lucide-react';
 import { PageLoader } from '@/components/shared/PageLoader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -33,6 +33,7 @@ export function ContractDetailPage() {
   const obligationsResult = useContractObligations(id);
   const [obligations, setObligations] = useState<Obligation[] | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   const effectiveObligations = obligations ?? obligationsResult.data ?? [];
   const { pendingId, complete, reject, restore } = useObligationActions((updated) => {
@@ -94,6 +95,20 @@ export function ContractDetailPage() {
     } catch (error) {
       toast.error('Could not delete contract', error instanceof ApiRequestError ? error.message : undefined);
       throw error;
+    }
+  };
+
+  const handleRetryProcessing = async () => {
+    if (!id) return;
+    setIsRetrying(true);
+    try {
+      await contractsApi.retryProcessing(id);
+      toast.success('Contract analysis queued', 'You can review the suggestions after processing finishes.');
+      contractResult.refetch();
+    } catch (error) {
+      toast.error('Could not retry contract analysis', error instanceof ApiRequestError ? error.message : undefined);
+    } finally {
+      setIsRetrying(false);
     }
   };
 
@@ -239,7 +254,22 @@ export function ContractDetailPage() {
                 </Tabs>
               )}
             </div>
-          ) : contract.status === 'failed' ? null : (
+          ) : contract.status === 'failed' ? (
+            <Card className="border-[var(--color-danger-border)] shadow-[var(--shadow-xs)]">
+              <CardHeader>
+                <CardTitle className="text-base text-[var(--color-text-primary)]">Analysis failed</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <p className="text-sm text-[var(--color-text-muted)]">
+                  {contract.processingError?.message ?? 'ClauseGuard could not process this PDF.'}
+                </p>
+                <Button onClick={() => void handleRetryProcessing()} isLoading={isRetrying}>
+                  {!isRetrying && <RefreshCw aria-hidden="true" />}
+                  Retry analysis
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
             /* Document Processing / AI Analyzing with Hungry Squid Loader */
             <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-12 text-center shadow-[var(--shadow-xs)] cg-grid-pattern-subtle">
               <HungrySquidLoader

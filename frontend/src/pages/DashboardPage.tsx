@@ -1,5 +1,8 @@
 import { Link } from 'react-router-dom';
-import { FileText, ListChecks, FileSearch, AlarmClock, Sparkles, ArrowRight, BellRing } from 'lucide-react';
+import {
+  FileText, ListChecks, FileSearch, AlarmClock,
+  ArrowRight, BellRing, ChevronRight,
+} from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { Button } from '@/components/ui/Button';
@@ -25,11 +28,12 @@ export function DashboardPage() {
   const pendingCount = data?.stats.potential ?? 0;
 
   return (
-    <PageTransition className="space-y-5 sm:space-y-6">
+    <PageTransition className="space-y-6 sm:space-y-7">
+      {/* A. Page header */}
       <PageHeaderReveal>
         <PageHeader
           title={`Welcome back${firstName ? `, ${firstName}` : ''}`}
-          description="Executive contract intelligence — active commitments, AI review backlog, and upcoming deadlines."
+          description="Contract intelligence — obligations, review backlog, and approaching deadlines."
         />
       </PageHeaderReveal>
 
@@ -43,28 +47,33 @@ export function DashboardPage() {
 
       {!isError && (
         <>
-          {/* Priority 1: Attention Required Banner if backlog exists */}
+          {/* B. Human review alert */}
           {data && pendingCount > 0 && (
             <FadeUp delay={0.06}>
-              <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] border-l-4 border-l-[var(--color-orange)] bg-[var(--color-surface)] p-4 shadow-[var(--shadow-xs)] sm:p-5">
+              <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-[var(--color-mauve)]/30 bg-[var(--color-ai-bg)] px-5 py-4 shadow-[var(--shadow-xs)]">
+                {/* Left accent rule */}
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-0 left-0 w-[3px] rounded-l-[var(--radius-lg)] bg-[var(--color-mauve)]"
+                />
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-orange-subtle)] text-[var(--color-orange-text)]">
-                      <Sparkles className="h-5 w-5" />
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-orange-subtle)] text-[var(--color-orange-text)] border border-[var(--color-orange)]/15">
+                      <FileSearch className="h-4 w-4" />
                     </span>
                     <div>
-                      <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-                        {pendingCount} contract obligation{pendingCount === 1 ? '' : 's'} awaiting human review
+                      <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        {pendingCount} obligation{pendingCount === 1 ? '' : 's'} awaiting human review
                       </h3>
-                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                        Verify AI extractions to convert them into binding tracked milestones with deadline alerts.
+                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5 leading-5">
+                        Verify AI extractions before they become binding tracked milestones.
                       </p>
                     </div>
                   </div>
-                  <Button asChild size="sm" variant="accent" className="shrink-0 self-start sm:self-center shadow-xs">
+                  <Button asChild size="sm" variant="secondary" className="shrink-0 self-start sm:self-center">
                     <Link to="/obligations?status=potential">
-                      Open Review Queue
-                      <ArrowRight className="h-3.5 w-3.5 ml-1" />
+                      Open review queue
+                      <ChevronRight className="h-3.5 w-3.5" />
                     </Link>
                   </Button>
                 </div>
@@ -72,11 +81,11 @@ export function DashboardPage() {
             </FadeUp>
           )}
 
-          {/* KPI Metrics Strip */}
+          {/* C. KPI cards */}
           <StaggerContainer
             staggerDelay={0.05}
             delayChildren={0.08}
-            className="grid grid-cols-2 gap-3.5 sm:gap-4 lg:grid-cols-4"
+            className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
           >
             {isLoading || !data ? (
               <>
@@ -121,32 +130,36 @@ export function DashboardPage() {
             )}
           </StaggerContainer>
 
-          {/* Primary Split: Workflow Workspaces (Left 2 cols) vs Pulse & Schedules (Right 1 col) */}
+          {/* D + E. Main layout: 2-col left workspaces, 1-col right panel (lg+) */}
           <div className="grid grid-cols-1 gap-5 sm:gap-6 lg:grid-cols-3">
-            {/* Left 2 Columns: Attention Queue & Recent Contracts */}
+
+            {/* Left: Review queue + Recent contracts */}
             <div className="lg:col-span-2 space-y-5 sm:space-y-6">
-              {/* Priority 2: Review Queue */}
+
+              {/* D. Review queue — primary dashboard focus */}
               <FadeUp delay={0.14}>
-                <Card className="shadow-[var(--shadow-xs)]">
-                  <CardHeader className="flex flex-row items-center justify-between pb-3">
-                    <div>
-                      <CardTitle className="text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
-                        Review Queue
+                <Card variant="glass" className="glass-deep">
+                  <CardHeader className="flex flex-row items-start justify-between pb-4">
+                    <div className="space-y-0.5">
+                      <CardTitle className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        Review queue
                       </CardTitle>
-                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
-                        AI-identified clauses requiring human decision
+                      <p className="text-xs leading-5 text-[var(--color-text-muted)]">
+                        AI-identified clauses requiring a human decision
                       </p>
                     </div>
                     <Link
                       to="/obligations?status=potential"
-                      className="text-xs font-semibold text-[var(--color-link)] hover:text-[var(--color-text-primary)] hover:underline"
+                      className="flex items-center gap-1 text-xs font-medium text-[var(--color-link)] hover:text-[var(--color-text-primary)] transition-colors shrink-0"
                     >
-                      View all pending →
+                      <span className="hidden sm:inline">View all</span>
+                      <ArrowRight className="h-3 w-3" />
                     </Link>
                   </CardHeader>
-                  <CardContent className="p-4 sm:p-5 pt-0 sm:pt-0">
+                  <CardContent className="px-5 pb-5 pt-0">
                     {isLoading || !data ? (
                       <div className="space-y-3">
+                        <Skeleton className="h-12 w-full rounded-[var(--radius-md)]" />
                         <Skeleton className="h-12 w-full rounded-[var(--radius-md)]" />
                         <Skeleton className="h-12 w-full rounded-[var(--radius-md)]" />
                       </div>
@@ -157,26 +170,27 @@ export function DashboardPage() {
                 </Card>
               </FadeUp>
 
-              {/* Priority 4: Recent Contracts Repository */}
-              <FadeUp delay={0.2}>
-                <Card className="shadow-[var(--shadow-xs)]">
-                  <CardHeader className="flex flex-row items-center justify-between pb-3">
-                    <div>
-                      <CardTitle className="text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
-                        Recent Contracts
+              {/* E. Recent contracts */}
+              <FadeUp delay={0.20}>
+                <Card variant="glass" className="glass-deep">
+                  <CardHeader className="flex flex-row items-start justify-between pb-4">
+                    <div className="space-y-0.5">
+                      <CardTitle className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        Recent contracts
                       </CardTitle>
-                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                      <p className="text-xs leading-5 text-[var(--color-text-muted)]">
                         Latest documents added to the repository
                       </p>
                     </div>
                     <Link
                       to="/contracts"
-                      className="text-xs font-semibold text-[var(--color-link)] hover:text-[var(--color-text-primary)] hover:underline"
+                      className="flex items-center gap-1 text-xs font-medium text-[var(--color-link)] hover:text-[var(--color-text-primary)] transition-colors shrink-0"
                     >
-                      View all contracts →
+                      <span className="hidden sm:inline">All contracts</span>
+                      <ArrowRight className="h-3 w-3" />
                     </Link>
                   </CardHeader>
-                  <CardContent className="p-4 sm:p-5 pt-0 sm:pt-0">
+                  <CardContent className="px-5 pb-5 pt-0">
                     {isLoading || !data ? (
                       <div className="space-y-3">
                         <Skeleton className="h-12 w-full rounded-[var(--radius-md)]" />
@@ -191,41 +205,45 @@ export function DashboardPage() {
               </FadeUp>
             </div>
 
-            {/* Right 1 Column: Deadlines, Obligation Health, and Reminders */}
-            <div className="space-y-5 sm:space-y-6">
-              {/* Priority 3: Approaching Deadlines */}
+            {/* Right: Deadlines, Obligation health, Reminders (visible on lg+) */}
+            <div className="space-y-5 sm:space-y-6 lg:block hidden">
+
+              {/* E. Approaching deadlines */}
               <FadeUp delay={0.16}>
-                <Card className="shadow-[var(--shadow-xs)]">
-                  <CardHeader className="flex flex-row items-center justify-between pb-3">
-                    <CardTitle className="text-sm font-bold text-[var(--color-text-primary)]">
-                      Approaching Deadlines
+                <Card variant="glass" className="glass-secondary">
+                  <CardHeader className="flex flex-row items-center justify-between pb-4">
+                    <CardTitle className="text-sm font-semibold text-[var(--color-text-primary)]">
+                      Approaching deadlines
                     </CardTitle>
                     <Link
                       to="/obligations"
-                      className="text-xs font-semibold text-[var(--color-link)] hover:underline"
+                      className="flex items-center gap-1 text-xs font-medium text-[var(--color-link)] hover:text-[var(--color-text-primary)] transition-colors"
                     >
-                      All deadlines →
+                      All
+                      <ArrowRight className="h-3 w-3" />
                     </Link>
                   </CardHeader>
-                  <CardContent className="p-4 sm:p-5 pt-0 sm:pt-0">
+                  <CardContent className="px-5 pb-5 pt-0">
                     {isLoading || !data ? (
                       <div className="space-y-3">
-                        <Skeleton className="h-10 w-full rounded-[var(--radius-md)]" />
-                        <Skeleton className="h-10 w-full rounded-[var(--radius-md)]" />
+                        <Skeleton className="h-11 w-full rounded-[var(--radius-md)]" />
+                        <Skeleton className="h-11 w-full rounded-[var(--radius-md)]" />
+                        <Skeleton className="h-11 w-full rounded-[var(--radius-md)]" />
                       </div>
                     ) : data.upcomingDeadlines.length === 0 ? (
                       <EmptyState
                         size="compact"
                         icon={AlarmClock}
                         title="No approaching deadlines"
-                        description="All active contract obligations have comfortable lead times."
+                        description="All active obligations have comfortable lead times."
+                        className="rounded-[var(--radius-md)] border-solid border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)]/40"
                       />
                     ) : (
-                      <ul className="divide-y divide-[var(--color-border)]">
+                      <ul className="divide-y divide-[var(--color-border-subtle)]">
                         {data.upcomingDeadlines.map((obligation) => (
                           <li key={obligation.id} className="flex flex-col gap-1.5 py-3">
                             <span
-                              className="truncate text-xs sm:text-sm font-semibold text-[var(--color-text-primary)]"
+                              className="truncate text-sm font-medium leading-5 text-[var(--color-text-primary)]"
                               title={obligation.title}
                             >
                               {obligation.title}
@@ -239,21 +257,22 @@ export function DashboardPage() {
                 </Card>
               </FadeUp>
 
-              {/* Priority 5: Obligation Health & Distribution */}
+              {/* E. Obligation health */}
               <FadeUp delay={0.22}>
-                <Card className="shadow-[var(--shadow-xs)]">
-                  <CardHeader className="flex flex-row items-center justify-between pb-3">
-                    <CardTitle className="text-sm font-bold text-[var(--color-text-primary)]">
-                      Obligation Health
+                <Card variant="glass" className="glass-deep">
+                  <CardHeader className="flex flex-row items-center justify-between pb-4">
+                    <CardTitle className="text-sm font-semibold text-[var(--color-text-primary)]">
+                      Obligation health
                     </CardTitle>
                     <Link
                       to="/obligations"
-                      className="text-xs font-semibold text-[var(--color-link)] hover:underline"
+                      className="flex items-center gap-1 text-xs font-medium text-[var(--color-link)] hover:text-[var(--color-text-primary)] transition-colors"
                     >
-                      Details →
+                      Details
+                      <ArrowRight className="h-3 w-3" />
                     </Link>
                   </CardHeader>
-                  <CardContent className="p-4 sm:p-5 pt-0 sm:pt-0">
+                  <CardContent className="px-5 pb-5 pt-0">
                     {isLoading || !data ? (
                       <Skeleton className="h-44 w-full rounded-[var(--radius-md)]" />
                     ) : (
@@ -263,26 +282,27 @@ export function DashboardPage() {
                 </Card>
               </FadeUp>
 
-              {/* Upcoming Reminders */}
+              {/* E. Upcoming reminders */}
               <FadeUp delay={0.26}>
-                <Card className="shadow-[var(--shadow-xs)]">
-                  <CardHeader className="flex flex-row items-center justify-between pb-3">
-                    <CardTitle className="flex items-center gap-2 text-sm font-bold text-[var(--color-text-primary)]">
-                      <BellRing className="h-4 w-4 text-[var(--color-text-primary)]" />
-                      Upcoming Reminders
+                <Card variant="glass" className="glass-secondary">
+                  <CardHeader className="flex flex-row items-center justify-between pb-4">
+                    <CardTitle className="flex items-center gap-2 text-sm font-semibold text-[var(--color-text-primary)]">
+                      <BellRing className="h-3.5 w-3.5 text-[var(--color-text-muted)]" />
+                      Upcoming reminders
                     </CardTitle>
                     <Link
                       to="/reminders"
-                      className="text-xs font-semibold text-[var(--color-link)] hover:underline"
+                      className="flex items-center gap-1 text-xs font-medium text-[var(--color-link)] hover:text-[var(--color-text-primary)] transition-colors"
                     >
-                      Manage →
+                      Manage
+                      <ArrowRight className="h-3 w-3" />
                     </Link>
                   </CardHeader>
-                  <CardContent className="p-4 sm:p-5 pt-0 sm:pt-0">
+                  <CardContent className="px-5 pb-5 pt-0">
                     {isLoading || !data ? (
                       <div className="space-y-3">
-                        <Skeleton className="h-10 w-full rounded-[var(--radius-md)]" />
-                        <Skeleton className="h-10 w-full rounded-[var(--radius-md)]" />
+                        <Skeleton className="h-11 w-full rounded-[var(--radius-md)]" />
+                        <Skeleton className="h-11 w-full rounded-[var(--radius-md)]" />
                       </div>
                     ) : (
                       <UpcomingRemindersList reminders={data.upcomingReminders} />

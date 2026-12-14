@@ -7,8 +7,10 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Primary"
-      className="fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-[var(--color-border)] bg-[var(--color-surface)] shadow-[0_-2px_8px_rgba(23,40,59,0.05)] lg:hidden"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+      className="glass-floating fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-[var(--color-border)] lg:hidden"
+      style={{
+        paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.2rem)',
+      }}
     >
       {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <NavLink
@@ -31,7 +33,7 @@ export function MobileNav() {
                   isActive ? 'text-[var(--color-orange)]' : 'text-[var(--color-text-faint)]',
                 )}
               />
-              <span className="truncate max-w-[64px]">{label}</span>
+              <span className="max-w-[64px] truncate">{label}</span>
             </>
           )}
         </NavLink>

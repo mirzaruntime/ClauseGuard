@@ -21,7 +21,7 @@ export function Topbar() {
     (currentPath.startsWith('/contracts/') ? 'Contract Inspection' : 'Workspace');
 
   return (
-    <header className="sticky top-0 z-30 flex h-15 shrink-0 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-4 sm:px-6">
+    <header className="glass-floating sticky top-0 z-30 flex h-15 shrink-0 items-center justify-between border-b border-[var(--color-border)] px-4 sm:px-6">
       <div className="flex items-center gap-3">
         <div className="lg:hidden">
           <Logo iconOnly />

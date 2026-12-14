@@ -123,10 +123,10 @@ export function RemindersPage() {
       )}
 
       {!isError && isLoading && (
-        <div className="space-y-3.5">
-          <Skeleton className="h-24 w-full rounded-[var(--radius-xl)]" />
-          <Skeleton className="h-24 w-full rounded-[var(--radius-xl)]" />
-          <Skeleton className="h-24 w-full rounded-[var(--radius-xl)]" />
+        <div className="space-y-3">
+          <Skeleton className="h-20 w-full rounded-[var(--radius-xl)]" />
+          <Skeleton className="h-20 w-full rounded-[var(--radius-xl)]" />
+          <Skeleton className="h-20 w-full rounded-[var(--radius-xl)]" />
         </div>
       )}
 

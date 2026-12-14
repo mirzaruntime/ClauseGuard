@@ -1,16 +1,30 @@
 import { Link } from 'react-router-dom';
-import { ArrowDownAZ, ArrowUpZA, FileText, Plus, X, Filter } from 'lucide-react';
+import {
+  ArrowDownAZ,
+  ArrowUpRight,
+  ArrowUpZA,
+  FileText,
+  Filter,
+  Plus,
+  X,
+} from 'lucide-react';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { SearchInput } from '@/components/shared/SearchInput';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { PaginationBar } from '@/components/shared/Pagination';
+import { ContractStatusBadge } from '@/components/shared/StatusBadge';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Card, CardContent } from '@/components/ui/Card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/Select';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table';
 import { ContractCard } from '@/components/contracts/ContractCard';
 import { ContractCardSkeleton } from '@/components/contracts/ContractCardSkeleton';
-import { PageTransition, PageHeaderReveal, FadeUp, StaggerContainer, StaggerItem } from '@/components/shared/Motion';
+import { PageTransition, PageHeaderReveal, FadeUp } from '@/components/shared/Motion';
 import { useContracts } from '@/hooks/useContracts';
+import { formatDate, formatFileSize } from '@/lib/format';
 import type { ContractStatus, ListContractsRequest } from '@/types/api';
 
 const STATUS_OPTIONS: { value: ContractStatus | 'all'; label: string }[] = [
@@ -24,10 +38,10 @@ const STATUS_OPTIONS: { value: ContractStatus | 'all'; label: string }[] = [
 ];
 
 const SORT_OPTIONS: { value: NonNullable<ListContractsRequest['sortBy']>; label: string }[] = [
-  { value: 'createdAt', label: 'Date uploaded' },
-  { value: 'updatedAt', label: 'Last updated' },
-  { value: 'title', label: 'Contract title' },
-  { value: 'status', label: 'Status' },
+  { value: 'createdAt', label: 'Sort: Date uploaded' },
+  { value: 'updatedAt', label: 'Sort: Last updated' },
+  { value: 'title', label: 'Sort: Contract title' },
+  { value: 'status', label: 'Sort: Status' },
 ];
 
 export function ContractsListPage() {
@@ -51,19 +65,25 @@ export function ContractsListPage() {
   } = useContracts();
 
   const hasActiveFilters = Boolean(status) || Boolean(search);
+  const activeStatusLabel = STATUS_OPTIONS.find((option) => option.value === status)?.label;
+
+  const clearFilters = () => {
+    setStatus(undefined);
+    setSearch('');
+  };
 
   const toggleSortOrder = () => {
     setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
   };
 
   return (
-    <PageTransition className="space-y-5 sm:space-y-6">
+    <PageTransition className="font-geist-sans space-y-6 sm:space-y-7">
       <PageHeaderReveal>
         <PageHeader
-          title="Contracts Repository"
-          description="Every legal contract indexed and processed, organized by status, obligations, and review cycle."
+          title="Contracts"
+          description="Find agreements, follow processing status, and open extracted contract records."
           actions={
-            <Button asChild variant="accent">
+            <Button asChild variant="accent" className="w-full sm:w-auto">
               <Link to="/contracts/upload">
                 <Plus className="h-4 w-4" />
                 Upload contract
@@ -73,94 +93,100 @@ export function ContractsListPage() {
         />
       </PageHeaderReveal>
 
-      {/* Filter and Control Toolbar (Ironclad-inspired) */}
-      <FadeUp delay={0.06}>
-        <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5 shadow-[var(--shadow-xs)] sm:p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center">
+      <FadeUp delay={0.05}>
+        <Card>
+          <CardContent className="space-y-4 p-4 sm:p-5">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2.25rem] xl:flex xl:items-center">
               <SearchInput
                 value={search}
                 onChange={setSearch}
-                placeholder="Search contracts by title..."
-                className="w-full sm:w-80"
+                placeholder="Search contract titles..."
+                className="min-w-0 w-full xl:max-w-sm xl:flex-1"
               />
-              <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
-                <Select
-                  value={status ?? 'all'}
-                  onValueChange={(value) => setStatus(value === 'all' ? undefined : (value as ContractStatus))}
-                >
-                  <SelectTrigger className="w-full sm:w-44">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {STATUS_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
 
-                <Select
-                  value={sortBy ?? 'createdAt'}
-                  onValueChange={(value) => setSortBy(value as NonNullable<ListContractsRequest['sortBy']>)}
+              <Select
+                value={status ?? 'all'}
+                onValueChange={(value) => setStatus(value === 'all' ? undefined : (value as ContractStatus))}
+              >
+                <SelectTrigger
+                  className={`min-w-0 w-full xl:w-44 ${
+                    status ? 'border-[var(--color-focus)] bg-[var(--color-ai-bg)]/40' : ''
+                  }`}
+                  aria-label="Filter by contract status"
                 >
-                  <SelectTrigger className="w-full sm:w-44">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SORT_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        Sort: {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {STATUS_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={toggleSortOrder}
-                  className="h-9 px-2.5 shrink-0"
-                  title={`Sort order: ${sortOrder === 'asc' ? 'Ascending' : 'Descending'}`}
-                >
-                  {sortOrder === 'asc' ? (
-                    <ArrowDownAZ className="h-4 w-4 text-[var(--color-text-primary)]" />
-                  ) : (
-                    <ArrowUpZA className="h-4 w-4 text-[var(--color-text-primary)]" />
-                  )}
-                  <span className="sr-only">Toggle sort direction</span>
-                </Button>
-              </div>
+              <Select
+                value={sortBy ?? 'createdAt'}
+                onValueChange={(value) => setSortBy(value as NonNullable<ListContractsRequest['sortBy']>)}
+              >
+                <SelectTrigger className="min-w-0 w-full xl:w-48" aria-label="Sort contracts">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
 
-              {hasActiveFilters && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={toggleSortOrder}
+                className="h-9 w-9"
+                aria-label={`Sort ${sortOrder === 'asc' ? 'ascending' : 'descending'}`}
+                aria-pressed={sortOrder === 'asc'}
+                title={`Sort order: ${sortOrder === 'asc' ? 'Ascending' : 'Descending'}`}
+              >
+                {sortOrder === 'asc' ? (
+                  <ArrowDownAZ className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ArrowUpZA className="h-4 w-4" aria-hidden="true" />
+                )}
+              </Button>
+            </div>
+
+            {hasActiveFilters && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border-subtle)] pt-3">
+                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                  <Filter className="h-3.5 w-3.5" aria-hidden="true" />
+                  Active filters
+                </span>
+                {search && (
+                  <Badge tone="neutral" className="max-w-full rounded-md">
+                    <span className="inline-block max-w-56 truncate" title={`Title: ${search}`}>
+                      Title: {search}
+                    </span>
+                  </Badge>
+                )}
+                {status && <Badge tone="warning" className="rounded-md">{activeStatusLabel}</Badge>}
                 <Button
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => {
-                    setStatus(undefined);
-                    setSearch('');
-                  }}
-                  className="w-fit text-xs text-[var(--color-text-faint)] hover:text-[var(--color-danger)] transition-colors h-9"
+                  onClick={clearFilters}
+                  className="ml-auto h-8"
                 >
-                  <X className="h-3.5 w-3.5 mr-1" />
-                  Reset filters
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear filters
                 </Button>
-              )}
-            </div>
-
-            {data && (
-              <div className="flex items-center gap-2 text-xs text-[var(--color-text-muted)] shrink-0 self-end sm:self-center font-medium">
-                <span className="inline-flex h-2 w-2 rounded-full bg-[var(--color-success)]" />
-                <span>
-                  {data.pagination.total} document{data.pagination.total === 1 ? '' : 's'} total
-                </span>
               </div>
             )}
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       </FadeUp>
 
       {isError && (
@@ -171,73 +197,174 @@ export function ContractsListPage() {
         />
       )}
 
-      {/* Contract Repository Workspace Table */}
       {!isError && (
-        <FadeUp delay={0.12}>
-          <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] overflow-hidden">
-            {/* Header row */}
-            <div className="hidden sm:flex items-center gap-4 border-b border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-muted)] select-none">
-              <span className="flex-1 flex items-center gap-1.5">
-                <FileText className="h-3.5 w-3.5 text-[var(--color-text-faint)]" />
-                Document Record
-              </span>
-              <span className="w-36">Status</span>
-              <span className="w-28">Obligations</span>
-              <span className="hidden lg:block w-28">Uploaded</span>
-              <span className="w-8 shrink-0 text-right">View</span>
+        <FadeUp delay={0.1}>
+          <section aria-labelledby="contract-repository-title" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2
+                  id="contract-repository-title"
+                  className="text-base font-semibold text-[var(--color-text-primary)]"
+                >
+                  Contract repository
+                </h2>
+                <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                  Browse uploaded documents and open a record for its extracted details.
+                </p>
+              </div>
+
+              {isLoading ? (
+                <Skeleton className="h-10 w-28" />
+              ) : data ? (
+                <div
+                  aria-live="polite"
+                  className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2"
+                >
+                  <span className="text-xs text-[var(--color-text-muted)]">
+                    {hasActiveFilters ? 'Matches' : 'Total contracts'}
+                  </span>
+                  <span className="text-base font-semibold tabular-nums text-[var(--color-text-primary)]">
+                    {data.pagination.total}
+                  </span>
+                </div>
+              ) : null}
             </div>
 
-            {isLoading && (
-              <div className="divide-y divide-[var(--color-border)]">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <ContractCardSkeleton key={i} />
-                ))}
-              </div>
+            {isLoading && data && (
+              <p role="status" className="text-xs text-[var(--color-text-muted)]">
+                Updating contract results…
+              </p>
+            )}
+
+            {isLoading && !data && (
+              <>
+                <div className="hidden overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] divide-y divide-[var(--color-border-subtle)] xl:block" role="status" aria-label="Loading contracts">
+                  {Array.from({ length: 5 }, (_, index) => <ContractCardSkeleton key={index} />)}
+                </div>
+                <div className="space-y-3 xl:hidden" role="status" aria-label="Loading contracts">
+                  {Array.from({ length: 5 }, (_, index) => <ContractCardSkeleton key={index} />)}
+                </div>
+              </>
             )}
 
             {!isLoading && isEmpty && (
-              <div className="p-6 sm:p-8">
-                <EmptyState
-                  size="default"
-                  icon={FileText}
-                  title={hasActiveFilters ? 'No contracts match your criteria' : 'Contract repository is empty'}
-                  description={
-                    hasActiveFilters
-                      ? 'Try clearing the search query or changing your status filter options.'
-                      : 'Use the Upload contract action above to add your first PDF and extract obligations, deadlines, and key terms.'
-                  }
-                  action={
-                    hasActiveFilters ? (
-                      <Button
-                        variant="secondary"
-                        onClick={() => {
-                          setStatus(undefined);
-                          setSearch('');
-                        }}
-                      >
-                        <Filter className="h-3.5 w-3.5" />
-                        Clear all filters
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              </div>
+              <Card>
+                <CardContent className="p-4 sm:p-6">
+                  <EmptyState
+                    size="default"
+                    icon={FileText}
+                    title={hasActiveFilters ? 'No contracts match these filters' : 'No contracts uploaded yet'}
+                    description={
+                      hasActiveFilters
+                        ? 'Try another title or status, or clear the filters to see all contracts.'
+                        : 'Upload a PDF to add it to your repository and begin contract processing.'
+                    }
+                    className="rounded-[var(--radius-lg)] border-solid border-[var(--color-border-subtle)] bg-[var(--color-surface-subtle)]/35"
+                    action={
+                      hasActiveFilters ? (
+                        <Button variant="secondary" onClick={clearFilters}>
+                          <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          Clear all filters
+                        </Button>
+                      ) : (
+                        <Button asChild variant="accent">
+                          <Link to="/contracts/upload">
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            Upload contract
+                          </Link>
+                        </Button>
+                      )
+                    }
+                  />
+                </CardContent>
+              </Card>
             )}
 
-            {!isLoading && data && data.contracts.length > 0 && (
-              <StaggerContainer
-                staggerDelay={0.035}
-                delayChildren={0.04}
-                className="divide-y divide-[var(--color-border)]"
-              >
-                {data.contracts.map((contract) => (
-                  <StaggerItem key={contract.id}>
-                    <ContractCard contract={contract} />
-                  </StaggerItem>
-                ))}
-              </StaggerContainer>
+            {data && data.contracts.length > 0 && (
+              <>
+                <div className="hidden lg:block">
+                  <Table>
+                    <TableHeader className="bg-[var(--color-surface-subtle)]">
+                      <TableRow>
+                        <TableHead className="min-w-0">Contract</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Obligations</TableHead>
+                        <TableHead>Uploaded</TableHead>
+                        <TableHead className="text-right">Open</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {data.contracts.map((contract) => (
+                        <TableRow key={contract.id} className="group">
+                          <TableCell className="py-4">
+                            <div className="flex min-w-0 items-start gap-3">
+                              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] border border-[var(--color-border)] bg-[var(--color-surface-subtle)] text-[var(--color-text-muted)]">
+                                <FileText className="h-4 w-4" aria-hidden="true" />
+                              </span>
+                              <div className="min-w-0">
+                                <Link
+                                  to={`/contracts/${contract.id}`}
+                                  className="block truncate text-sm font-semibold text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-link)] focus-visible:rounded-sm"
+                                  title={contract.title}
+                                >
+                                  {contract.title}
+                                </Link>
+                                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--color-text-muted)]">
+                                  <span className="max-w-full truncate font-mono" title={contract.originalFileName}>
+                                    {contract.originalFileName}
+                                  </span>
+                                  <span>{formatFileSize(contract.fileSize)}</span>
+                                  {contract.pageCount !== undefined && <span>{contract.pageCount} pages</span>}
+                                </p>
+                                {contract.parties.length > 0 && (
+                                  <p
+                                    className="mt-1 max-w-[28rem] truncate text-xs text-[var(--color-text-faint)]"
+                                    title={contract.parties.join(', ')}
+                                  >
+                                    {contract.parties.join(', ')}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <ContractStatusBadge status={contract.status} />
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-medium tabular-nums text-[var(--color-text-primary)]">
+                              {contract.obligationCount}
+                            </span>
+                            <span className="ml-1 text-xs text-[var(--color-text-muted)]">
+                              {contract.obligationCount === 1 ? 'obligation' : 'obligations'}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-xs text-[var(--color-text-muted)]">
+                            <time dateTime={contract.createdAt}>{formatDate(contract.createdAt)}</time>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Link
+                              to={`/contracts/${contract.id}`}
+                              className="inline-flex h-8 items-center justify-center gap-1 rounded-[var(--radius-md)] px-2 text-xs font-medium text-[var(--color-link)] transition-colors hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)] focus-visible:rounded-[var(--radius-md)]"
+                              aria-label={`Open ${contract.title}`}
+                            >
+                              Open
+                              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+
+                <div className="space-y-3 lg:hidden">
+                  {data.contracts.map((contract) => (
+                    <ContractCard key={contract.id} contract={contract} />
+                  ))}
+                </div>
+              </>
             )}
-          </div>
+          </section>
         </FadeUp>
       )}
 

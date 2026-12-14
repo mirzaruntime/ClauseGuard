@@ -47,12 +47,12 @@ export function FileDropzone({
       onDragLeave={() => setIsDragActive(false)}
       onDrop={handleDrop}
       className={cn(
-        'relative overflow-hidden flex cursor-pointer flex-col items-center justify-center gap-3.5 rounded-[var(--radius-xl)] border-2 border-dashed px-6 py-12 sm:py-16 text-center transition-all duration-200 cg-grid-pattern-subtle',
-        'focus-visible:ring-3 focus-visible:ring-[var(--color-focus)]/25',
+        'group relative flex cursor-pointer flex-col items-center justify-center gap-4 rounded-[var(--radius-xl)] border border-dashed px-5 py-10 text-center transition-colors duration-150 sm:py-12',
+        'focus-visible:ring-2 focus-visible:ring-[var(--color-focus)]/25',
         isDragActive
-          ? 'border-[var(--color-orange)] bg-[var(--color-orange-subtle)] scale-[1.005]'
-          : 'border-[var(--color-control-border)] bg-[var(--color-surface)]/80 hover:border-[var(--color-navy)]/50 hover:bg-[var(--color-surface-subtle)]/50 shadow-[var(--shadow-xs)]',
-        disabled && 'cursor-not-allowed opacity-60 hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface)]',
+          ? 'border-[var(--color-focus)] bg-[var(--color-ai-bg)]/55'
+          : 'border-[var(--color-border-strong)] bg-[var(--color-surface-subtle)]/45 hover:border-[var(--color-focus)] hover:bg-[var(--color-surface-subtle)]',
+        disabled && 'cursor-not-allowed opacity-60 hover:border-[var(--color-border-strong)] hover:bg-[var(--color-surface-subtle)]',
       )}
     >
       <input
@@ -64,21 +64,24 @@ export function FileDropzone({
         onChange={(e) => handleFiles(e.target.files)}
         aria-label="Choose a PDF contract to upload"
       />
-      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-navy)]/5 text-[var(--color-text-primary)] border border-[var(--color-navy)]/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.9)] transition-transform duration-200 group-hover:scale-105">
+      <span className="flex h-12 w-12 items-center justify-center rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-muted)]">
         {isDragActive ? (
-          <FileText className="h-7 w-7 text-[var(--color-orange)]" />
+          <FileText className="h-5 w-5 text-[var(--color-link)]" />
         ) : (
-          <UploadCloud className="h-7 w-7 text-[var(--color-text-primary)]/70" />
+          <UploadCloud className="h-5 w-5" />
         )}
       </span>
-      <div>
-        <p className="text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
-          {isDragActive ? 'Drop your contract here to begin extraction' : 'Drag & drop your contract, or click to browse'}
+      <div className="space-y-1">
+        <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+          {isDragActive ? 'Drop your PDF here' : 'Drag and drop a PDF contract'}
         </p>
-        <p className="mt-1 text-xs text-[var(--color-text-faint)] font-medium">
-          PDF format only · Up to 10MB · Automatically parsed with AI
+        <p className="text-xs text-[var(--color-text-muted)]">
+          PDF only · Up to 10 MB
         </p>
       </div>
+      <span className="inline-flex h-9 items-center rounded-[var(--radius-md)] border border-[var(--color-control-border)] bg-[var(--color-surface)] px-3 text-xs font-medium text-[var(--color-text-primary)] transition-colors group-hover:border-[var(--color-focus)]">
+        Browse files
+      </span>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-export { apiClient, ApiRequestError, getStoredToken, setStoredToken, onUnauthorized } from './client';
+export { apiClient, ApiRequestError, onUnauthorized } from './client';
 export { authApi } from './auth';
 export { contractsApi } from './contracts';
 export { obligationsApi } from './obligations';

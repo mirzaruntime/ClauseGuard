@@ -55,6 +55,13 @@ export const contractsApi = {
     return data.data;
   },
 
+  async retryProcessing(id: string): Promise<Contract> {
+    const { data } = await apiClient.post<ApiSuccess<{ contract: Contract }>>(
+      `/contracts/${id}/retry`,
+    );
+    return data.data.contract;
+  },
+
   async remove(id: string): Promise<void> {
     await apiClient.delete<ApiSuccess<null>>(`/contracts/${id}`);
   },

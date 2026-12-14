@@ -198,10 +198,10 @@ export function ObligationsPage() {
       )}
 
       {!isError && isLoading && (
-        <div className="space-y-3.5">
-          <Skeleton className="h-36 w-full rounded-[var(--radius-xl)]" />
-          <Skeleton className="h-36 w-full rounded-[var(--radius-xl)]" />
-          <Skeleton className="h-36 w-full rounded-[var(--radius-xl)]" />
+        <div className="space-y-4">
+          <Skeleton className="h-32 w-full rounded-[var(--radius-xl)]" />
+          <Skeleton className="h-32 w-full rounded-[var(--radius-xl)]" />
+          <Skeleton className="h-32 w-full rounded-[var(--radius-xl)]" />
         </div>
       )}
 

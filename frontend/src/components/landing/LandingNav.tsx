@@ -54,7 +54,7 @@ export function LandingNav() {
       </div>
 
       {open && (
-      <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-4 md:hidden">
+        <div className="border-t border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-4 md:hidden">
           <nav className="flex flex-col gap-3" aria-label="Primary mobile">
             {LINKS.map((link) => (
               <a
@@ -66,19 +66,19 @@ export function LandingNav() {
                 {link.label}
               </a>
             ))}
+          </nav>
           <div className="mt-2 flex items-center justify-between gap-2">
             <ThemeToggle compact />
           </div>
           <div className="mt-2 flex flex-col gap-2">
             <Button asChild variant="secondary" size="sm">
               <Link to="/login">Sign in</Link>
-              </Button>
+            </Button>
             <Button asChild size="sm" variant="accent">
               <Link to="/register">Get started</Link>
             </Button>
           </div>
-        </nav>
-      </div>
+        </div>
       )}
     </header>
   );

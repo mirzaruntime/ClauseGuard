@@ -119,7 +119,7 @@ export function UploadStatusPanel({
           transition={
             shouldReduceMotion ? { duration: 0 } : { duration: 0.26, ease: [0.16, 1, 0.3, 1] }
           }
-          className="py-6 flex flex-col items-center justify-center rounded-[var(--radius-lg)] bg-[var(--color-surface-subtle)]/70 p-6 border border-[var(--color-border)] cg-grid-pattern-subtle"
+          className="py-6 flex flex-col items-center justify-center rounded-[var(--radius-lg)] bg-[var(--color-surface-subtle)] p-6 border border-[var(--color-border)]"
         >
           <HungrySquidLoader
             size="md"

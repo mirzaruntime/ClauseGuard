@@ -2,17 +2,19 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'interactive' | 'glass' | 'ai' | 'subtle';
+  variant?: 'default' | 'interactive' | 'elevated' | 'glass' | 'ai' | 'subtle';
 }
 
 export function Card({ className, variant = 'default', ...props }: CardProps) {
   const variantClasses = {
     default:
-      'rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)]',
+      'editorial-surface rounded-[var(--radius-lg)] shadow-[var(--shadow-xs)]',
     interactive:
-      'rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)] interactive-card cursor-pointer',
+      'editorial-surface rounded-[var(--radius-lg)] shadow-[var(--shadow-xs)] interactive-card cursor-pointer',
+    elevated:
+      'elevated-surface rounded-[var(--radius-lg)]',
     glass:
-      'rounded-[var(--radius-lg)] glass-panel',
+      'subtle-glass rounded-[var(--radius-xl)]',
     ai:
       'rounded-[var(--radius-lg)] border border-[var(--color-border)] border-l-[3px] border-l-[var(--color-orange)] bg-[var(--color-surface)] shadow-[var(--shadow-xs)]',
     subtle:

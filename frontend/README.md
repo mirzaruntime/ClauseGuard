@@ -24,11 +24,12 @@ Vite variables prefixed with `VITE_` are included in browser code. Do not put cr
 ```bash
 npm run typecheck
 npm run lint
+npm run test:e2e
 npm run build
 npm run preview
 ```
 
-`npm run build` runs the TypeScript project build and then creates the Vite production bundle. This repository does not include frontend-specific automated test scripts.
+`npm run test:e2e` runs the Playwright Chromium suite against the production preview. It checks responsive layouts, mobile navigation, and theme persistence. It does not require a backend; protected routes are tested in their signed-out state. `npm run build` runs the TypeScript project build and then creates the Vite production bundle.
 
 ## Structure
 
@@ -48,7 +49,7 @@ src/
 
 ## API behavior
 
-The frontend calls the backend route groups under `/api`: authentication, users, contracts, obligations, reminders, and health. The API client adds a bearer token when present and normalizes API/network errors for the UI. Backend validation remains authoritative; client-side validation is for user experience.
+The frontend calls the backend route groups under `/api`: authentication, users, contracts, obligations, reminders, and health. Browser authentication uses credentialed requests with an HttpOnly session cookie; the client reads a separate CSRF cookie and adds it to state-changing requests. Access tokens are not stored in browser storage. Backend validation remains authoritative; client-side validation is for user experience.
 
 AI-extracted obligations enter the workflow as `potential`. Users can review, confirm, reject, or edit suggestions. The backend controls state transitions such as marking confirmed obligations overdue. Reminder delivery and status are controlled by the backend scheduler.
 
@@ -66,6 +67,9 @@ The frontend can be deployed as a static Vite application.
 - Build command: `npm run build`
 - Output directory: `dist`
 - Install command: `npm ci`
+- Set `VITE_API_BASE_URL` to the deployed backend `/api` URL before building. The production CSP derives its `connect-src` origin from this value.
+- The production HTML uses a restrictive CSP: scripts and default resources are same-origin, Google Fonts are allowlisted, and `style-src-attr 'unsafe-inline'` is retained for React/Recharts calculated style attributes. Keep the CSP origin aligned with the API URL.
+- For cross-site frontend and backend hosts, configure backend `AUTH_COOKIE_SAME_SITE=none`; production automatically marks both session cookies Secure. Keep exact `CORS_ORIGIN` values and credentialed requests enabled.
 - Framework preset: Vite
 
 Configure the following environment variable in your hosting provider:

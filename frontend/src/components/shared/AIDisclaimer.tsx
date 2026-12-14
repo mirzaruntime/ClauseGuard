@@ -2,8 +2,8 @@ import { Sparkles } from 'lucide-react';
 
 export function AIDisclaimer({ text }: { text?: string }) {
   return (
-    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-orange)]/30 bg-[var(--color-orange-subtle)] p-3.5 sm:p-4 shadow-[0_1px_3px_rgba(255,87,34,0.04)]">
-      <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-orange)]/15 text-[var(--color-orange-text)] shrink-0 mt-0.5">
+    <div className="flex items-start gap-3 rounded-[var(--radius-lg)] border border-[var(--color-ai-border)] bg-[var(--color-ai-bg)] p-3.5 sm:p-4 shadow-[var(--shadow-xs)]">
+      <div className="flex h-6 w-6 items-center justify-center rounded-md bg-[var(--color-ai)]/15 text-[var(--color-ai)] shrink-0 mt-0.5">
         <Sparkles className="h-3.5 w-3.5" />
       </div>
       <div className="min-w-0 flex-1">

@@ -46,7 +46,7 @@ export function ContractUploadPage() {
   };
 
   return (
-    <PageTransition className="mx-auto max-w-2xl space-y-5 sm:space-y-6">
+    <PageTransition className="font-geist-sans mx-auto max-w-2xl space-y-5 sm:space-y-6">
       <FadeUp delay={0.02}>
         <Link
           to="/contracts"
@@ -66,7 +66,7 @@ export function ContractUploadPage() {
 
       {phase === 'idle' && (
         <div className="space-y-6">
-          <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 sm:p-8 shadow-[var(--shadow-xs)] space-y-5">
+          <div className="rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4 sm:p-6 shadow-[var(--shadow-xs)] space-y-5">
             <div>
               <Label htmlFor="upload-title" className="text-xs font-semibold text-[var(--color-text-primary)]">
                 Contract Title (Optional)
@@ -89,21 +89,21 @@ export function ContractUploadPage() {
 
           {/* Enterprise pipeline guarantees */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
               <FileCheck className="h-4 w-4 text-[var(--color-text-primary)] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-[var(--color-text-primary)]">Strict Ingestion</p>
                 <p className="text-[11px] text-[var(--color-text-muted)]">Encrypted PDF parsing</p>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
               <Sparkles className="h-4 w-4 text-[var(--color-orange-text)] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-[var(--color-text-primary)]">Clause Extraction</p>
                 <p className="text-[11px] text-[var(--color-text-muted)]">AI identifies obligations</p>
               </div>
             </div>
-            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3.5">
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-3">
               <ShieldCheck className="h-4 w-4 text-[var(--color-success)] shrink-0 mt-0.5" />
               <div>
                 <p className="text-xs font-semibold text-[var(--color-text-primary)]">Human Approval</p>

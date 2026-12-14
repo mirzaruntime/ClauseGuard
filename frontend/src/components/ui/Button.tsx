@@ -6,10 +6,7 @@ import { cn } from '@/lib/utils';
 
 /**
  * Enterprise button component adapted from curated Uiverse interactions:
- * - MuhammadHasann/silent-lizard-44 (sheen / crisp inner edge)
- * - AKAspidey01/orange-donkey-78 (electric orange hover depth)
- * - Ali-Tahmazi99/big-stingray-4 (obsidian reflection)
- * - vinodjangid07/smart-emu-83 (directional icon micro-motion)
+ * - Premium mauve and charcoal visual system
  */
 const buttonVariants = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-md)] text-sm font-medium transition-all duration-150 active:scale-[0.985] disabled:pointer-events-none disabled:opacity-50 disabled:active:scale-100 select-none cursor-pointer [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:transition-transform [&_svg]:duration-150',
@@ -17,19 +14,19 @@ const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          'bg-[var(--color-navy)] text-white hover:bg-[var(--color-navy-light)] active:bg-[var(--color-navy-dark)] shadow-[var(--shadow-xs)]',
+          'bg-[var(--color-orange-action)] text-[var(--color-action-foreground)] hover:bg-[var(--color-orange-light)] active:bg-[var(--color-deep-plum)] active:text-[var(--color-soft-white)] shadow-[var(--shadow-sm)]',
         accent:
-          'bg-[var(--color-orange-action)] text-white hover:bg-[var(--color-orange-dark)] active:bg-[var(--color-orange-dark)] shadow-[var(--shadow-xs)]',
+          'bg-[var(--color-orange-action)] text-[var(--color-action-foreground)] hover:bg-[var(--color-orange-light)] active:bg-[var(--color-deep-plum)] active:text-[var(--color-soft-white)] shadow-[var(--shadow-sm)]',
         secondary:
-          'bg-[var(--color-surface)] text-[var(--color-text-primary)] border border-[var(--color-control-border)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-navy)] shadow-[var(--shadow-xs)]',
+          'bg-[var(--color-surface)] text-[var(--color-text-primary)] border border-[var(--color-control-border)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-mauve)] shadow-[var(--shadow-xs)]',
         glass:
-          'glass-panel text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-border-strong)]',
+          'glass-control text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-mauve)]',
         ghost:
           'text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-subtle)] active:bg-[var(--color-border-subtle)]',
         outline:
-          'border border-[var(--color-control-border)] bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-navy)]',
+          'border border-[var(--color-control-border)] bg-transparent text-[var(--color-text)] hover:bg-[var(--color-surface-subtle)] hover:border-[var(--color-mauve)]',
         danger:
-          'bg-[var(--color-danger)] text-white hover:bg-red-700 shadow-[var(--shadow-xs)]',
+          'bg-[var(--color-danger)] text-[var(--color-danger-foreground)] hover:brightness-95 shadow-[var(--shadow-xs)]',
         link:
           'text-[var(--color-link)] underline-offset-4 hover:underline p-0 h-auto active:scale-100',
       },

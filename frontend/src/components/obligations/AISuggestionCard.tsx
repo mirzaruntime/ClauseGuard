@@ -1,4 +1,4 @@
-import { Calendar, Check, Clock, Pencil, Sparkles, X } from 'lucide-react';
+import { Calendar, Check, Clock, Pencil, X } from 'lucide-react';
 import { Card } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { SourceClauseViewer } from './SourceClauseViewer';
@@ -23,88 +23,95 @@ export function AISuggestionCard({
   return (
     <Card
       variant="ai"
-      className="relative overflow-hidden transition-colors duration-150 hover:border-[var(--color-border-strong)]"
+      className="transition-colors duration-150 hover:border-[var(--color-border-strong)]"
     >
-      {/* Top Header Strip with AI Badge & Confidence */}
-      <div className="flex items-center justify-between gap-3 p-4 sm:p-5 pb-0 sm:pb-0">
-        <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1.5 rounded-full bg-[var(--color-orange-subtle)] px-2.5 py-0.5 border border-[var(--color-orange)]/25 text-[11px] font-bold tracking-wide uppercase text-[var(--color-orange-text)]">
-            <Sparkles className="h-3 w-3 text-[var(--color-orange)]" />
-            AI Suggestion · Needs Review
-          </span>
-        </div>
-        <ConfidenceMeter confidence={obligation.confidence} />
-      </div>
-
-      {/* Main Content Body */}
-      <div className="space-y-3.5 p-4 sm:p-5">
-        <div>
-          <h4 className="text-sm sm:text-base font-bold text-[var(--color-text-primary)] leading-snug">
+      <div className="space-y-4 p-4 sm:p-5">
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold leading-snug text-[var(--color-text-primary)] sm:text-lg">
             {obligation.title}
-          </h4>
-          <p className="mt-1 text-xs sm:text-sm leading-relaxed text-[var(--color-text)]">
+          </h3>
+
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="inline-flex items-center gap-2 text-xs font-medium text-[var(--color-orange-text)]">
+              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-orange)]" aria-hidden="true" />
+              Needs review
+            </span>
+            <ConfidenceMeter confidence={obligation.confidence} />
+          </div>
+
+          <p className="text-sm leading-relaxed text-[var(--color-text)]">
             {obligation.description}
           </p>
         </div>
 
         <SourceClauseViewer clause={obligation.sourceClause} />
 
-        {obligation.aiExplanation && (
-          <div className="rounded-[var(--radius-md)] bg-[var(--color-surface-subtle)] p-3 text-xs leading-relaxed text-[var(--color-text-muted)] border border-[var(--color-border)]">
-            <span className="font-semibold text-[var(--color-text-primary)]">Legal Context & Rationale: </span>
-            {obligation.aiExplanation}
+        <div className="space-y-3">
+          <div className="grid grid-cols-1 gap-2 text-xs text-[var(--color-text-muted)] sm:grid-cols-2">
+            <span className="flex min-w-0 items-start gap-2">
+              <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-text-faint)]" />
+              <span>
+                <span className="font-medium text-[var(--color-text-primary)]">Deadline</span>
+                <span className="mx-1.5 text-[var(--color-text-faint)]" aria-hidden="true">·</span>
+                {obligation.deadline ? formatDate(obligation.deadline) : 'Not specified'}
+              </span>
+            </span>
+            <span className="flex min-w-0 items-start gap-2">
+              <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--color-text-faint)]" />
+              <span>
+                <span className="font-medium text-[var(--color-text-primary)]">Notice period</span>
+                <span className="mx-1.5 text-[var(--color-text-faint)]" aria-hidden="true">·</span>
+                {obligation.noticePeriod ?? 'None'}
+              </span>
+            </span>
           </div>
-        )}
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-[var(--color-text-muted)] pt-1">
-          <span className="inline-flex items-center gap-1.5">
-            <Calendar className="h-3.5 w-3.5 text-[var(--color-text-faint)] shrink-0" />
-            <span className="font-semibold text-[var(--color-text-primary)]">Deadline:</span>
-            <span>{obligation.deadline ? formatDate(obligation.deadline) : 'Not specified'}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-[var(--color-text-faint)] shrink-0" />
-            <span className="font-semibold text-[var(--color-text-primary)]">Notice period:</span>
-            <span>{obligation.noticePeriod ?? 'None'}</span>
-          </span>
+          {(obligation.aiExplanation || obligation.conditions.length > 0) && (
+            <div className="space-y-3 border-t border-[var(--color-border)] pt-3">
+              {obligation.aiExplanation && (
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-[var(--color-text-primary)]">AI rationale</p>
+                  <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">{obligation.aiExplanation}</p>
+                </div>
+              )}
+
+              {obligation.conditions.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-[var(--color-text-primary)]">Trigger conditions</p>
+                  <ul className="space-y-1 text-sm leading-relaxed text-[var(--color-text-muted)]">
+                    {obligation.conditions.map((condition, i) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--color-text-faint)]" aria-hidden="true" />
+                        <span>{condition}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
         </div>
-
-        {obligation.conditions.length > 0 && (
-          <div className="pt-1">
-            <p className="text-xs font-semibold text-[var(--color-text-primary)]">Trigger conditions:</p>
-            <ul className="mt-1.5 space-y-1 pl-1 text-xs text-[var(--color-text-muted)]">
-              {obligation.conditions.map((condition, i) => (
-                <li key={i} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[var(--color-orange)] shrink-0" />
-                  <span>{condition}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </div>
 
-      {/* Review Actions Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/60 px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" variant="accent" onClick={onConfirm} isLoading={isPending} className="shadow-sm">
+      <div className="flex flex-col gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex gap-2">
+          <Button size="sm" variant="accent" onClick={onConfirm} isLoading={isPending}>
             <Check className="h-3.5 w-3.5" />
-            Confirm obligation
+            <span className="ml-1.5 hidden sm:inline">Confirm</span>
           </Button>
           <Button size="sm" variant="secondary" onClick={onEdit} disabled={isPending}>
             <Pencil className="h-3.5 w-3.5" />
-            Edit details
+            <span className="ml-1.5 hidden sm:inline">Edit</span>
           </Button>
         </div>
         <Button
           size="sm"
-          variant="ghost"
+          variant="outline"
           onClick={onReject}
           disabled={isPending}
-          className="text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+          className="border-[var(--color-danger-border)] text-[var(--color-danger)] hover:border-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)] flex-shrink-0"
         >
           <X className="h-3.5 w-3.5" />
-          Reject suggestion
         </Button>
       </div>
     </Card>

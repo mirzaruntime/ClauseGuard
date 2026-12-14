@@ -16,7 +16,7 @@ export function ThemeToggle({ className, compact = false }: { className?: string
       role="group"
       aria-label="Theme preference"
       className={cn(
-        'inline-flex items-center gap-1 rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-1 shadow-[var(--shadow-xs)]',
+        'glass-control inline-flex items-center gap-1 rounded-[var(--radius-lg)] p-1',
         className,
       )}
     >
@@ -39,7 +39,7 @@ export function ThemeToggle({ className, compact = false }: { className?: string
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            {!compact && <span>{label}</span>}
+            {!compact && <span className="hidden lg:inline">{label}</span>}
           </button>
         );
       })}

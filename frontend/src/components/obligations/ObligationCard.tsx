@@ -36,7 +36,7 @@ export function ObligationCard({
   const isConfirmed = obligation.status === 'confirmed';
 
   const cardBorderClass = isOverdue
-    ? 'border-l-[3px] border-l-[var(--color-danger)] border-[var(--color-danger-border)] bg-[var(--color-danger-bg)]'
+    ? 'border-l-[3px] border-l-[var(--color-danger)] border-[var(--color-border)] bg-[var(--color-surface)]'
     : isCompleted
       ? 'border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 opacity-80 hover:opacity-100 transition-opacity'
       : isConfirmed
@@ -47,54 +47,59 @@ export function ObligationCard({
     <Card
       className={cn(
         cardBorderClass,
-        'shadow-[var(--shadow-xs)] hover:shadow-[0_4px_16px_rgba(15,23,42,0.06)] transition-all duration-150',
+        'shadow-[var(--shadow-xs)] transition-colors duration-150 hover:border-[var(--color-border-strong)]',
       )}
     >
-      <div className="space-y-3 p-4 sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
+      <div className="space-y-4 p-4 sm:p-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          <div className="min-w-0 space-y-2">
             {showContractLink && contractTitle && (
-              <p className="truncate text-[11px] font-semibold text-[var(--color-text-faint)] uppercase tracking-wider mb-1">
+              <p className="truncate text-xs font-medium text-[var(--color-text-muted)]">
                 {contractTitle}
               </p>
             )}
             <h4
               className={cn(
-                'text-sm sm:text-base font-semibold leading-snug tracking-tight',
+                'text-base font-semibold leading-snug text-[var(--color-text-primary)] sm:text-lg',
                 isCompleted
-                  ? 'text-[var(--color-text-muted)] line-through decoration-slate-300'
-                  : 'text-[var(--color-text-primary)]',
+                  ? 'text-[var(--color-text-muted)] line-through decoration-[var(--color-border-strong)]'
+                  : '',
               )}
             >
               {obligation.title}
             </h4>
           </div>
-          <ObligationStatusBadge status={obligation.status} />
+          <div className="shrink-0 self-start">
+            <ObligationStatusBadge status={obligation.status} />
+          </div>
         </div>
 
-        <p className="text-xs sm:text-sm leading-relaxed text-[var(--color-text-muted)]">
+        <p className="text-sm leading-relaxed text-[var(--color-text-muted)]">
           {obligation.description}
         </p>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--color-border)]">
-          <DeadlineIndicator deadline={obligation.deadline} status={obligation.status} />
+        <div className="flex flex-col gap-3 border-t border-[var(--color-border)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-xs font-medium text-[var(--color-text-primary)]">Deadline</span>
+            <DeadlineIndicator deadline={obligation.deadline} status={obligation.status} className="text-sm" />
+          </div>
           {obligation.aiGenerated && <ConfidenceMeter confidence={obligation.confidence} />}
         </div>
       </div>
 
       {(canComplete || canReject || canRestore) && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-2.5 sm:px-5 rounded-b-[var(--radius-lg)]">
+        <div className="flex flex-col gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
             {canComplete && onComplete && (
-              <Button size="sm" variant="primary" onClick={onComplete} isLoading={isPending} className="shadow-xs">
+              <Button size="sm" variant="primary" onClick={onComplete} isLoading={isPending}>
                 <Check className="h-3.5 w-3.5" />
-                Mark complete
+                <span className="hidden sm:inline ml-1.5">Complete</span>
               </Button>
             )}
             {canRestore && onRestore && (
               <Button size="sm" variant="secondary" onClick={onRestore} isLoading={isPending}>
                 <RotateCcw className="h-3.5 w-3.5" />
-                Restore for review
+                <span className="hidden sm:inline ml-1.5">Restore</span>
               </Button>
             )}
           </div>
@@ -105,17 +110,17 @@ export function ObligationCard({
               variant="ghost"
               onClick={onReject}
               disabled={isPending}
-              className="text-[var(--color-text-muted)] hover:text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]"
+              className="text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] sm:ml-auto"
             >
               <X className="h-3.5 w-3.5" />
-              Reject obligation
+              <span className="hidden sm:inline ml-1">Reject</span>
             </Button>
           )}
 
           {isCompleted && (
             <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-success)] ml-auto font-semibold">
               <CheckCircle2 className="h-4 w-4" />
-              Completed
+              <span className="hidden sm:inline">Completed</span>
             </span>
           )}
         </div>

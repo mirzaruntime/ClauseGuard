@@ -21,8 +21,25 @@ export const authApi = {
   },
 
   async me(): Promise<User> {
-    const { data } = await apiClient.get<ApiSuccess<{ user: User }>>('/auth/me');
+    // An empty session is normal during application startup and must not be
+    // treated as a global post-login authorization failure.
+    const response = await apiClient.get<ApiSuccess<{ user: User }>>('/auth/me', {
+      validateStatus: (status) => status === 200 || status === 401,
+    });
+    if (response.status === 401) throw new Error('No active session');
+    const { data } = response;
     return data.data.user;
+  },
+
+  async logout(): Promise<void> {
+    // A 401 means the current token is already invalid. Resolve it here so the
+    // global unauthorized handler does not recursively attempt logout.
+    const response = await apiClient.post<ApiSuccess<null>>('/auth/logout', null, {
+      validateStatus: (status) => status === 200 || status === 401,
+    });
+    if (response.status !== 200 && response.status !== 401) {
+      throw new Error('Server-side logout could not be confirmed');
+    }
   },
 
   async updateProfile(payload: UpdateProfileRequest): Promise<User> {

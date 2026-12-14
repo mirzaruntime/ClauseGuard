@@ -27,6 +27,7 @@ import type { HealthReadiness } from '@/types/api';
 export function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
+  const clearSession = useAuthStore((s) => s.clearSession);
 
   const [name, setName] = useState(user?.name ?? '');
   const [nameError, setNameError] = useState<string | null>(null);
@@ -77,7 +78,8 @@ export function SettingsPage() {
       await authApi.changePassword({ currentPassword, newPassword });
       setCurrentPassword('');
       setNewPassword('');
-      toast.success('Security password updated');
+      clearSession();
+      toast.success('Password updated. Please sign in again.');
     } catch (err) {
       toast.error(
         'Could not update password',
@@ -221,7 +223,7 @@ export function SettingsPage() {
               <CardContent className="space-y-3 pt-0">
                 <div className="flex items-center justify-between py-2 border-b border-[var(--color-border)] text-xs">
                   <span className="text-[var(--color-text-muted)] font-medium">Account ID</span>
-                  <span className="font-mono text-[11px] text-[var(--color-text-primary)] font-semibold truncate max-w-[160px]">
+                  <span className="font-mono text-[10px] text-[var(--color-text-primary)] font-semibold truncate max-w-[8rem] sm:max-w-[160px]">
                     {user.id}
                   </span>
                 </div>

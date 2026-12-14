@@ -1,6 +1,20 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
+const TONE_ICON: Record<string, string> = {
+  neutral: 'text-[var(--color-text-muted)] bg-[var(--color-surface-subtle)] border-[var(--color-border)]',
+  warning: 'text-[var(--color-warning)] bg-[var(--color-warning-bg)] border-[var(--color-warning-border)]',
+  danger:  'text-[var(--color-danger)]  bg-[var(--color-danger-bg)]  border-[var(--color-danger-border)]',
+  success: 'text-[var(--color-success)] bg-[var(--color-success-bg)] border-[var(--color-success-border)]',
+};
+
+const TONE_VALUE: Record<string, string> = {
+  neutral: 'text-[var(--color-text-primary)]',
+  warning: 'text-[var(--color-warning)]',
+  danger:  'text-[var(--color-danger)]',
+  success: 'text-[var(--color-success)]',
+};
+
 export function StatCard({
   label,
   value,
@@ -14,48 +28,39 @@ export function StatCard({
   tone?: 'neutral' | 'warning' | 'danger' | 'success';
   hint?: string;
 }) {
-  const toneIconStyles = {
-    neutral: 'bg-[var(--color-surface-subtle)] text-[var(--color-text-primary)] border-[var(--color-border)]',
-    warning: 'bg-[var(--color-warning-bg)] text-[var(--color-warning)] border-[var(--color-warning-border)]',
-    danger: 'bg-[var(--color-danger-bg)] text-[var(--color-danger)] border-[var(--color-danger-border)]',
-    success: 'bg-[var(--color-success-bg)] text-[var(--color-success)] border-[var(--color-success-border)]',
-  }[tone];
-
-  const toneBarStyles = {
-    neutral: 'bg-[var(--color-navy)]',
-    warning: 'bg-[var(--color-orange)]',
-    danger: 'bg-[var(--color-danger)]',
-    success: 'bg-[var(--color-success)]',
-  }[tone];
-
   return (
-    <div className="relative overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border)] bg-[var(--color-surface)] p-4.5 sm:p-5 shadow-[var(--shadow-xs)] interactive-card flex flex-col justify-between">
-      {/* Subtle top indicator stripe (reference: JohnnyCSilva/quick-chicken-16) */}
-      <span className={cn('absolute top-0 inset-x-0 h-0.75', toneBarStyles)} aria-hidden="true" />
-
-      <div className="flex items-center justify-between gap-2 pt-1">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--color-text-faint)] truncate">
+    <div className={cn(
+      'glass-panel glass-metric interactive-card relative flex h-full min-h-[120px] sm:min-h-[148px] flex-col gap-4 overflow-hidden',
+      'rounded-[var(--radius-xl)] border border-[var(--glass-border)] p-4 sm:p-5',
+    )}>
+      {/* Label + Icon row */}
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <p className="min-w-0 truncate text-xs font-medium leading-4 text-[var(--color-text-muted)]">
           {label}
         </p>
-        <span
-          className={cn(
-            'flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border shadow-xs transition-transform duration-150 group-hover:scale-105',
-            toneIconStyles,
-          )}
-        >
+        <span className={cn(
+          'flex h-7 w-7 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border',
+          TONE_ICON[tone],
+        )}>
           <Icon className="h-3.5 w-3.5" />
         </span>
       </div>
 
-      <div className="mt-3">
-        <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--color-text-primary)] leading-none">
+      {/* Value + hint */}
+      <div>
+        <p className={cn(
+          'text-[1.5rem] sm:text-[2rem] font-semibold leading-8 tabular-nums',
+          TONE_VALUE[tone],
+        )}>
           {value}
         </p>
-        {hint && (
-          <p className="mt-1.5 text-[11px] text-[var(--color-text-muted)] truncate font-medium" title={hint}>
-            {hint}
-          </p>
-        )}
+        <p
+          aria-hidden={!hint}
+          className="mt-2 min-h-4 truncate text-[10px] sm:text-[11px] leading-4 text-[var(--color-text-faint)]"
+          title={hint}
+        >
+          {hint}
+        </p>
       </div>
     </div>
   );

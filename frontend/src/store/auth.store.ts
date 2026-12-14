@@ -1,10 +1,9 @@
 import { create } from 'zustand';
-import { authApi, getStoredToken, setStoredToken } from '@/api';
+import { authApi } from '@/api';
 import type { User } from '@/types/api';
 
 interface AuthState {
   user: User | null;
-  token: string | null;
   /** True while the initial session check (token -> /auth/me) is in flight. */
   isInitializing: boolean;
   isAuthenticated: boolean;
@@ -12,7 +11,8 @@ interface AuthState {
   initialize: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  clearSession: () => void;
   setUser: (user: User) => void;
 }
 
@@ -21,43 +21,47 @@ interface AuthState {
  * in. Everything else (lists, forms, filters) lives in component state or a
  * data hook, close to where it's used.
  */
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set) => {
+  const clearSession = () => {
+    set({ user: null, isAuthenticated: false });
+  };
+
+  return ({
   user: null,
-  token: getStoredToken(),
   isInitializing: true,
   isAuthenticated: false,
 
   initialize: async () => {
-    const token = getStoredToken();
-    if (!token) {
-      set({ isInitializing: false, isAuthenticated: false });
-      return;
-    }
     try {
       const user = await authApi.me();
-      set({ user, token, isAuthenticated: true, isInitializing: false });
+      set({ user, isAuthenticated: true, isInitializing: false });
     } catch {
-      setStoredToken(null);
-      set({ user: null, token: null, isAuthenticated: false, isInitializing: false });
+      set({ user: null, isAuthenticated: false, isInitializing: false });
     }
   },
 
   login: async (email, password) => {
     const result = await authApi.login({ email, password });
-    setStoredToken(result.token);
-    set({ user: result.user, token: result.token, isAuthenticated: true });
+    set({ user: result.user, isAuthenticated: true });
   },
 
   register: async (name, email, password) => {
     const result = await authApi.register({ name, email, password });
-    setStoredToken(result.token);
-    set({ user: result.user, token: result.token, isAuthenticated: true });
+    set({ user: result.user, isAuthenticated: true });
   },
 
-  logout: () => {
-    setStoredToken(null);
-    set({ user: null, token: null, isAuthenticated: false });
+  logout: async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Always clear local credentials even when the server cannot be reached.
+    } finally {
+      clearSession();
+    }
   },
+
+  clearSession,
 
   setUser: (user) => set({ user }),
-}));
+  });
+});
