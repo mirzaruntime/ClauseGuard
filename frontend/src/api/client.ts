@@ -4,18 +4,50 @@ import type { ApiError as ApiErrorBody } from '@/types/api';
 /**
  * Browser authentication uses an HttpOnly cookie. The readable CSRF cookie is
  * copied to a request header for state-changing API calls.
+ *
+ * Production serves the SPA and the API from different origins, so the
+ * API-domain CSRF cookie is not visible to `document.cookie` on the SPA
+ * origin. The backend therefore also returns the same double-submit token in
+ * the login/register/`/auth/me` response bodies, which this module keeps in
+ * memory and sends as `X-CSRF-Token`. The cookie read below remains the
+ * fallback for same-origin deployments (local dev proxy, Playwright).
  */
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
-function csrfCookieValue(): string | null {
-  if (typeof document === 'undefined') return null;
+export function csrfTokenFromCookieString(cookieString: string): string | null {
   const cookieNames = ['__Host-cg_csrf=', 'cg_csrf='];
-  const entries = document.cookie.split(';').map((part) => part.trim());
+  const entries = cookieString.split(';').map((part) => part.trim());
   for (const cookieName of cookieNames) {
     const entry = entries.find((part) => part.startsWith(cookieName));
-    if (entry) return decodeURIComponent(entry.slice(cookieName.length));
+    if (entry) {
+      const raw = entry.slice(cookieName.length);
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    }
   }
   return null;
+}
+
+export function csrfCookieValue(): string | null {
+  if (typeof document === 'undefined') return null;
+  return csrfTokenFromCookieString(document.cookie);
+}
+
+let csrfTokenInMemory: string | null = null;
+
+export function setCsrfToken(token: string | null | undefined): void {
+  csrfTokenInMemory = token ? token : null;
+}
+
+export function clearCsrfToken(): void {
+  csrfTokenInMemory = null;
+}
+
+export function currentCsrfToken(): string | null {
+  return csrfTokenInMemory ?? csrfCookieValue();
 }
 
 /** Normalised, UI-friendly error shape. Every thrown error from this client is one of these. */
@@ -57,7 +89,7 @@ export const apiClient: AxiosInstance = axios.create({
 apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const method = (config.method ?? 'get').toLowerCase();
   if (!['get', 'head', 'options'].includes(method)) {
-    const csrfToken = csrfCookieValue();
+    const csrfToken = currentCsrfToken();
     if (csrfToken) config.headers.set('X-CSRF-Token', csrfToken);
   }
   return config;
@@ -80,8 +112,9 @@ apiClient.interceptors.response.use(
     const { status, data } = error.response;
     const code = data?.code ?? null;
 
-    if (status === 401 && unauthorizedListener) {
-      unauthorizedListener();
+    if (status === 401) {
+      clearCsrfToken();
+      if (unauthorizedListener) unauthorizedListener();
     }
 
     return Promise.reject(

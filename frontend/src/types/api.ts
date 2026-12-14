@@ -36,6 +36,12 @@ export interface User {
 
 export interface AuthResult {
   user: User;
+  csrfToken?: string | null;
+}
+
+export interface CurrentUserResult {
+  user: User;
+  csrfToken?: string | null;
 }
 
 export type ContractStatus =

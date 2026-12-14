@@ -33,7 +33,9 @@ export const contractsApi = {
       '/contracts/upload',
       form,
       {
-        headers: { 'Content-Type': 'multipart/form-data' },
+        // No manual Content-Type: the browser must generate the multipart
+        // boundary. CSRF + credentials come from the shared apiClient
+        // interceptors, exactly like every other protected request.
         onUploadProgress: (event) => {
           if (!onProgress || !event.total) return;
           onProgress(Math.round((event.loaded / event.total) * 100));

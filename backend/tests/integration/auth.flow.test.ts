@@ -27,6 +27,14 @@ function cookieHeader(response: { headers: Record<string, unknown> }): string {
     .join('; ');
 }
 
+function csrfCookieValue(response: { headers: Record<string, unknown> }): string {
+  const raw = response.headers['set-cookie'];
+  const cookies = Array.isArray(raw) ? raw as string[] : typeof raw === 'string' ? [raw] : [];
+  const cookie = cookies?.find((item) => /(?:^|;)[^=;]*cg_csrf=/.test(item) || item.includes('cg_csrf='));
+  if (!cookie) throw new Error('Expected a CSRF authentication cookie');
+  return decodeURIComponent(cookie.split('=', 2)[1].split(';', 1)[0]);
+}
+
 describeWithDb('authentication flow (database-backed)', () => {
   beforeAll(async () => connectTestDatabase());
   afterEach(async () => clearTestDatabase());
@@ -39,6 +47,7 @@ describeWithDb('authentication flow (database-backed)', () => {
 
     expect(response.status).toBe(201);
     expect(response.body.data).not.toHaveProperty('token');
+    expect(response.body.data.csrfToken).toBe(csrfCookieValue(response));
     expect(String(response.headers['set-cookie'])).toContain('HttpOnly');
     expect(String(response.headers['set-cookie'])).toContain('SameSite=Lax');
     expect(String(response.headers['set-cookie'])).toContain(
@@ -102,6 +111,30 @@ describeWithDb('authentication flow (database-backed)', () => {
 
     const current = await request(app).get('/api/auth/me').set('Cookie', cookies);
     expect(current.status).toBe(200);
+    expect(current.body.data.csrfToken).toBe(decodeURIComponent(csrf!));
+
+    const uploadWithoutToken = await request(app)
+      .post('/api/contracts/upload')
+      .set('Cookie', cookies);
+    expect(uploadWithoutToken.status).toBe(403);
+    expect(uploadWithoutToken.body.code).toBe('CSRF_TOKEN_INVALID');
+
+    const uploadWithWrongToken = await request(app)
+      .post('/api/contracts/upload')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', 'not-the-csrf-token');
+    expect(uploadWithWrongToken.status).toBe(403);
+    expect(uploadWithWrongToken.body.code).toBe('CSRF_TOKEN_INVALID');
+
+    // A matching token passes CSRF (and auth), then fails only because no PDF
+    // was attached to this request.
+    const uploadWithToken = await request(app)
+      .post('/api/contracts/upload')
+      .set('Cookie', cookies)
+      .set('X-CSRF-Token', registered.body.data.csrfToken as string)
+      .field('title', 'CSRF probe');
+    expect(uploadWithToken.status).toBe(400);
+    expect(uploadWithToken.body.code).toBe('FILE_REQUIRED');
 
     const deniedLogout = await request(app).post('/api/auth/logout').set('Cookie', cookies);
     expect(deniedLogout.status).toBe(403);

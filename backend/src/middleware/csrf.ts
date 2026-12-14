@@ -2,24 +2,9 @@ import { timingSafeEqual } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env';
 import { ApiError } from '../utils/ApiError';
-import { ACCESS_COOKIE_NAME, CSRF_COOKIE_NAME } from '../utils/authCookies';
+import { ACCESS_COOKIE_NAME, CSRF_COOKIE_NAME, cookieValue } from '../utils/authCookies';
 
 const safeMethods = new Set(['GET', 'HEAD', 'OPTIONS']);
-
-function cookieValue(request: Request, name: string): string | undefined {
-  const header = request.headers.cookie;
-  if (!header) return undefined;
-  for (const part of header.split(';')) {
-    const separator = part.indexOf('=');
-    if (separator < 0 || part.slice(0, separator).trim() !== name) continue;
-    try {
-      return decodeURIComponent(part.slice(separator + 1).trim());
-    } catch {
-      return undefined;
-    }
-  }
-  return undefined;
-}
 
 function originIsAllowed(origin: string): boolean {
   if (env.corsOrigins === '*') return !env.isProduction;

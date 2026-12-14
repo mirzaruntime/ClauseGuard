@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { authApi } from '@/api';
+import { authApi, clearCsrfToken } from '@/api';
 import type { User } from '@/types/api';
 
 interface AuthState {
@@ -23,6 +23,7 @@ interface AuthState {
  */
 export const useAuthStore = create<AuthState>((set) => {
   const clearSession = () => {
+    clearCsrfToken();
     set({ user: null, isAuthenticated: false });
   };
 
