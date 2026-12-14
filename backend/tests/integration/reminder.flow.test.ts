@@ -6,23 +6,56 @@ import {
   describeWithDb,
   disconnectTestDatabase,
 } from '../helpers/database';
-import { installStubAiProvider, registerActor, waitForContractStatus } from '../helpers/api';
+import {
+  createContractProcessingTracker,
+  installStubAiProvider,
+  registerActor,
+  requireCreatedReminder,
+  waitForExpectedContractStatusAndCompletion,
+} from '../helpers/api';
 import { buildTestPdf } from '../helpers/pdf';
 import { resetAiProvider } from '../../src/services/ai';
 import { UPLOAD_FIELD_NAME } from '../../src/middleware/upload';
 import { Reminder } from '../../src/models/Reminder';
 import { Obligation } from '../../src/models/Obligation';
 import { dispatchDueReminders, runOverdueSweep } from '../../src/jobs';
+import { recordLifecycleEvent } from '../helpers/processingTestHooks';
 
 const app = createApp();
+let processingTracker: ReturnType<typeof createContractProcessingTracker> | undefined;
+let cleanupSequence = 0;
 const IN_ONE_DAY = () => new Date(Date.now() + 86_400_000).toISOString();
 
 describeWithDb('reminder system (database-backed)', () => {
   beforeAll(async () => connectTestDatabase());
-  beforeEach(() => installStubAiProvider());
+  beforeEach(() => {
+    processingTracker = createContractProcessingTracker();
+    installStubAiProvider();
+  });
   afterEach(async () => {
-    resetAiProvider();
-    await clearTestDatabase();
+    cleanupSequence += 1;
+    recordLifecycleEvent('test.cleanup.started', {
+      cleanupSequence,
+      testFile: 'reminder.flow.test.ts',
+    });
+    try {
+      try {
+        await processingTracker?.waitForAll();
+      } finally {
+        try {
+          resetAiProvider();
+        } finally {
+          processingTracker?.restore();
+          processingTracker = undefined;
+          await clearTestDatabase();
+        }
+      }
+    } finally {
+      recordLifecycleEvent('test.cleanup.completed', {
+        cleanupSequence,
+        testFile: 'reminder.flow.test.ts',
+      });
+    }
   });
   afterAll(async () => disconnectTestDatabase());
 
@@ -37,7 +70,14 @@ describeWithDb('reminder system (database-backed)', () => {
       });
 
     const contractId = upload.body.data.contract.id as string;
-    await waitForContractStatus(app, actor, contractId);
+    processingTracker?.track(contractId);
+    await waitForExpectedContractStatusAndCompletion(
+      app,
+      actor,
+      contractId,
+      'review',
+      processingTracker!,
+    );
 
     const list = await request(app).get('/api/obligations').set('Authorization', actor.auth());
     const obligationId = list.body.data.obligations[0].id as string;
@@ -57,11 +97,49 @@ describeWithDb('reminder system (database-backed)', () => {
       .post('/api/reminders')
       .set('Authorization', actor.auth())
       .send({ obligationId, reminderDate: IN_ONE_DAY(), message: 'Send the report' });
+    const reminder = requireCreatedReminder(response, 'reminder creation test');
 
     expect(response.status).toBe(201);
-    expect(response.body.data.reminder.status).toBe('scheduled');
-    expect(response.body.data.reminder.attempts).toBe(0);
+    expect(reminder.status).toBe('scheduled');
+    expect(reminder.attempts).toBe(0);
   });
+
+  it.each(['potential', 'rejected'])(
+    'rejects a direct API reminder creation request for a %s obligation',
+    async (status) => {
+      const { actor, obligationId } = await seed();
+      await Obligation.updateOne({ _id: obligationId }, { $set: { status } });
+
+      const response = await request(app)
+        .post('/api/reminders')
+        .set('Authorization', actor.auth())
+        .send({ obligationId, reminderDate: IN_ONE_DAY() });
+
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe('OBLIGATION_NOT_REMINDER_ELIGIBLE');
+    },
+  );
+
+  it.each(['sent', 'failed'])(
+    'rejects direct API attempts to forge reminder status %s',
+    async (status) => {
+      const { actor, obligationId } = await seed();
+      const created = await request(app)
+        .post('/api/reminders')
+        .set('Authorization', actor.auth())
+        .send({ obligationId, reminderDate: IN_ONE_DAY() });
+      const reminder = requireCreatedReminder(created, 'reminder status validation setup');
+
+      const response = await request(app)
+        .patch(`/api/reminders/${reminder.id}`)
+        .set('Authorization', actor.auth())
+        .send({ status });
+
+      expect(response.status).toBe(422);
+      const stored = await Reminder.findById(reminder.id).lean();
+      expect(stored?.status).toBe('scheduled');
+    },
+  );
 
   it('refuses a reminder in the past', async () => {
     const { actor, obligationId } = await seed();
@@ -79,10 +157,11 @@ describeWithDb('reminder system (database-backed)', () => {
     const { actor, obligationId } = await seed();
     const reminderDate = IN_ONE_DAY();
 
-    await request(app)
+    const created = await request(app)
       .post('/api/reminders')
       .set('Authorization', actor.auth())
       .send({ obligationId, reminderDate });
+    requireCreatedReminder(created, 'duplicate reminder setup');
 
     const duplicate = await request(app)
       .post('/api/reminders')
@@ -100,7 +179,7 @@ describeWithDb('reminder system (database-backed)', () => {
       .set('Authorization', actor.auth())
       .send({ obligationId, reminderDate: IN_ONE_DAY() });
 
-    const reminderId = created.body.data.reminder.id as string;
+    const reminderId = requireCreatedReminder(created, 'reminder cancellation setup').id;
     const response = await request(app)
       .delete(`/api/reminders/${reminderId}`)
       .set('Authorization', actor.auth());
@@ -116,7 +195,7 @@ describeWithDb('reminder system (database-backed)', () => {
       .set('Authorization', actor.auth())
       .send({ obligationId, reminderDate: IN_ONE_DAY(), message: 'Due now' });
 
-    const reminderId = created.body.data.reminder.id as string;
+    const reminderId = requireCreatedReminder(created, 'reminder dispatch setup').id;
     // Move the reminder into the past without going through the API guard.
     await Reminder.updateOne(
       { _id: reminderId },
@@ -144,7 +223,7 @@ describeWithDb('reminder system (database-backed)', () => {
       .set('Authorization', actor.auth())
       .send({ obligationId, reminderDate: IN_ONE_DAY() });
 
-    const reminderId = created.body.data.reminder.id as string;
+    const reminderId = requireCreatedReminder(created, 'completed-obligation reminder setup').id;
     await Reminder.updateOne(
       { _id: reminderId },
       { $set: { reminderDate: new Date(Date.now() - 1000) } },
@@ -162,6 +241,28 @@ describeWithDb('reminder system (database-backed)', () => {
     expect(after.body.data.reminder.status).toBe('cancelled');
   });
 
+  it('does not deliver a previously scheduled reminder after obligation becomes potential', async () => {
+    const { actor, obligationId } = await seed();
+    const created = await request(app)
+      .post('/api/reminders')
+      .set('Authorization', actor.auth())
+      .send({ obligationId, reminderDate: IN_ONE_DAY() });
+    const reminderId = requireCreatedReminder(created, 'ineligible-obligation reminder setup').id;
+
+    await Obligation.updateOne({ _id: obligationId }, { $set: { status: 'potential' } });
+    await Reminder.updateOne(
+      { _id: reminderId },
+      { $set: { reminderDate: new Date(Date.now() - 1000) } },
+    );
+
+    const summary = await dispatchDueReminders();
+    const saved = await Reminder.findById(reminderId).lean();
+
+    expect(summary.failed).toBe(1);
+    expect(saved?.status).toBe('cancelled');
+    expect(saved?.lastError).toContain('not eligible');
+  });
+
   it('refuses to modify a delivered reminder', async () => {
     const { actor, obligationId } = await seed();
     const created = await request(app)
@@ -169,7 +270,7 @@ describeWithDb('reminder system (database-backed)', () => {
       .set('Authorization', actor.auth())
       .send({ obligationId, reminderDate: IN_ONE_DAY() });
 
-    const reminderId = created.body.data.reminder.id as string;
+    const reminderId = requireCreatedReminder(created, 'delivered-reminder setup').id;
     await Reminder.updateOne({ _id: reminderId }, { $set: { status: 'sent' } });
 
     const response = await request(app)

@@ -6,12 +6,21 @@ import {
   describeWithDb,
   disconnectTestDatabase,
 } from '../helpers/database';
-import { installStubAiProvider, registerActor, waitForContractStatus } from '../helpers/api';
+import {
+  createContractProcessingTracker,
+  installStubAiProvider,
+  registerActor,
+  requireCreatedReminder,
+  waitForExpectedContractStatusAndCompletion,
+} from '../helpers/api';
 import { buildTestPdf } from '../helpers/pdf';
 import { resetAiProvider } from '../../src/services/ai';
 import { UPLOAD_FIELD_NAME } from '../../src/middleware/upload';
+import { recordLifecycleEvent } from '../helpers/processingTestHooks';
 
 const app = createApp();
+let processingTracker: ReturnType<typeof createContractProcessingTracker> | undefined;
+let cleanupSequence = 0;
 
 /**
  * The central security property: user A must never be able to read, modify or
@@ -19,10 +28,34 @@ const app = createApp();
  */
 describeWithDb('cross-user resource isolation (database-backed)', () => {
   beforeAll(async () => connectTestDatabase());
-  beforeEach(() => installStubAiProvider());
+  beforeEach(() => {
+    processingTracker = createContractProcessingTracker();
+    installStubAiProvider();
+  });
   afterEach(async () => {
-    resetAiProvider();
-    await clearTestDatabase();
+    cleanupSequence += 1;
+    recordLifecycleEvent('test.cleanup.started', {
+      cleanupSequence,
+      testFile: 'isolation.test.ts',
+    });
+    try {
+      try {
+        await processingTracker?.waitForAll();
+      } finally {
+        try {
+          resetAiProvider();
+        } finally {
+          processingTracker?.restore();
+          processingTracker = undefined;
+          await clearTestDatabase();
+        }
+      }
+    } finally {
+      recordLifecycleEvent('test.cleanup.completed', {
+        cleanupSequence,
+        testFile: 'isolation.test.ts',
+      });
+    }
   });
   afterAll(async () => disconnectTestDatabase());
 
@@ -40,12 +73,26 @@ describeWithDb('cross-user resource isolation (database-backed)', () => {
       });
 
     const contractId = upload.body.data.contract.id as string;
-    await waitForContractStatus(app, userA, contractId);
+    processingTracker?.track(contractId);
+    await waitForExpectedContractStatusAndCompletion(
+      app,
+      userA,
+      contractId,
+      'review',
+      processingTracker!,
+    );
 
     const obligations = await request(app)
       .get(`/api/obligations?contractId=${contractId}`)
       .set('Authorization', userA.auth());
     const obligationId = obligations.body.data.obligations[0].id as string;
+
+    const confirmation = await request(app)
+      .patch(`/api/obligations/${obligationId}`)
+      .set('Authorization', userA.auth())
+      .send({ status: 'confirmed' });
+    expect(confirmation.status).toBe(200);
+    expect(confirmation.body.data.obligation.status).toBe('confirmed');
 
     const reminder = await request(app)
       .post('/api/reminders')
@@ -55,13 +102,14 @@ describeWithDb('cross-user resource isolation (database-backed)', () => {
         reminderDate: new Date(Date.now() + 86_400_000).toISOString(),
         message: 'Private reminder',
       });
+    const createdReminder = requireCreatedReminder(reminder, 'isolation setup');
 
     return {
       userA,
       userB,
       contractId,
       obligationId,
-      reminderId: reminder.body.data.reminder.id as string,
+      reminderId: createdReminder.id,
     };
   }
 
@@ -118,7 +166,7 @@ describeWithDb('cross-user resource isolation (database-backed)', () => {
       .get(`/api/obligations/${obligationId}`)
       .set('Authorization', userA.auth());
     expect(unchanged.body.data.obligation.title).not.toBe('Hijacked');
-    expect(unchanged.body.data.obligation.status).toBe('potential');
+    expect(unchanged.body.data.obligation.status).toBe('confirmed');
   });
 
   it('hides and protects another user\u2019s reminders', async () => {

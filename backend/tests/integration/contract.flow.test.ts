@@ -7,8 +7,11 @@ import {
   disconnectTestDatabase,
 } from '../helpers/database';
 import {
+  defaultObligations,
+  createContractProcessingTracker,
   installStubAiProvider,
   registerActor,
+  waitForExpectedContractStatusAndCompletion,
   waitForContractStatus,
   type TestActor,
 } from '../helpers/api';
@@ -18,9 +21,10 @@ import { UPLOAD_FIELD_NAME } from '../../src/middleware/upload';
 import { ApiError } from '../../src/utils/ApiError';
 
 const app = createApp();
+let processingTracker: ReturnType<typeof createContractProcessingTracker> | undefined;
 
 async function uploadContract(actor: TestActor, title = 'Services Agreement') {
-  return request(app)
+  const upload = await request(app)
     .post('/api/contracts/upload')
     .set('Authorization', actor.auth())
     .field('title', title)
@@ -28,18 +32,45 @@ async function uploadContract(actor: TestActor, title = 'Services Agreement') {
       filename: 'services-agreement.pdf',
       contentType: 'application/pdf',
     });
+
+  const contractId = upload.body?.data?.contract?.id as string | undefined;
+  if (contractId) processingTracker?.track(contractId);
+  return upload;
 }
 
 describeWithDb('contract pipeline (database-backed)', () => {
   beforeAll(async () => connectTestDatabase());
-  beforeEach(() => installStubAiProvider());
+  beforeEach(() => {
+    processingTracker = createContractProcessingTracker();
+    installStubAiProvider();
+  });
   afterEach(async () => {
-    resetAiProvider();
-    await clearTestDatabase();
+    try {
+      await processingTracker?.waitForAll();
+    } finally {
+      try {
+        resetAiProvider();
+      } finally {
+        processingTracker?.restore();
+        processingTracker = undefined;
+        await clearTestDatabase();
+      }
+    }
   });
   afterAll(async () => disconnectTestDatabase());
 
   it('uploads a contract, analyses it and leaves obligations awaiting review', async () => {
+    const aiComplete = jest.fn(async () => ({
+      rawText: JSON.stringify({
+        contractSummary: 'A stubbed services agreement.',
+        parties: ['Acme Ltd', 'Globex Inc'],
+        obligations: defaultObligations,
+      }),
+      model: 'stub-model',
+      provider: 'stub',
+    }));
+    setAiProvider({ name: 'stub', isConfigured: () => true, complete: aiComplete });
+
     const actor = await registerActor(app);
     const upload = await uploadContract(actor);
 
@@ -50,9 +81,20 @@ describeWithDb('contract pipeline (database-backed)', () => {
     expect(upload.body.data.contract).not.toHaveProperty('fileReference');
 
     const contractId = upload.body.data.contract.id as string;
-    const status = await waitForContractStatus(app, actor, contractId);
-    expect(status).toBe('review');
+    await waitForExpectedContractStatusAndCompletion(
+      app,
+      actor,
+      contractId,
+      'review',
+      processingTracker!,
+    );
 
+    const details = await request(app)
+      .get(`/api/contracts/${contractId}`)
+      .set('Authorization', actor.auth());
+    expect(details.body.data.contract.pageCount).toBe(1);
+    expect(details.body.data.contract.extractedTextLength).toBeGreaterThan(200);
+    expect(aiComplete).toHaveBeenCalledTimes(1);
     const obligations = await request(app)
       .get(`/api/obligations?contractId=${contractId}`)
       .set('Authorization', actor.auth());
@@ -81,14 +123,70 @@ describeWithDb('contract pipeline (database-backed)', () => {
     const contractId = upload.body.data.contract.id as string;
 
     const status = await waitForContractStatus(app, actor, contractId);
+    await processingTracker?.waitForCompletion(contractId);
     expect(status).toBe('failed');
 
     const details = await request(app)
       .get(`/api/contracts/${contractId}`)
       .set('Authorization', actor.auth());
 
-    expect(details.body.data.contract.processingError.stage).toBe('analysis');
-    expect(details.body.data.contract.processingError.code).toBe('AI_TIMEOUT');
+    try {
+      expect(details.body.data.contract.processingError).toMatchObject({
+        stage: 'analysis',
+        code: 'AI_TIMEOUT',
+        message: 'AI analysis timed out',
+      });
+    } catch (error) {
+      const diagnostic = processingTracker?.getDiagnostic(contractId);
+      if (error instanceof Error && diagnostic) {
+        const addition = `\nContract processing diagnostic: ${JSON.stringify(diagnostic)}`;
+        error.message += addition;
+        if (error.stack) error.stack += addition;
+      }
+      throw error;
+    }
+
+    setAiProvider({
+      name: 'recovered',
+      isConfigured: () => true,
+      complete: async () => ({
+        rawText: JSON.stringify({
+          contractSummary: 'Recovered services agreement.',
+          parties: ['Acme Ltd'],
+          obligations: defaultObligations,
+        }),
+        model: 'stub-model',
+        provider: 'recovered',
+      }),
+    });
+
+    const retry = await request(app)
+      .post(`/api/contracts/${contractId}/retry`)
+      .set('Authorization', actor.auth());
+    expect(retry.status).toBe(200);
+    expect(retry.body.data.contract.status).toBe('uploaded');
+
+    await waitForExpectedContractStatusAndCompletion(
+      app,
+      actor,
+      contractId,
+      'review',
+      processingTracker!,
+    );
+
+    const recoveredObligations = await request(app)
+      .get(`/api/obligations?contractId=${contractId}`)
+      .set('Authorization', actor.auth());
+    expect(recoveredObligations.body.data.obligations).toHaveLength(defaultObligations.length);
+    expect(recoveredObligations.body.data.obligations.every(
+      (obligation: { status: string }) => obligation.status === 'potential',
+    )).toBe(true);
+
+    const repeatedRetry = await request(app)
+      .post(`/api/contracts/${contractId}/retry`)
+      .set('Authorization', actor.auth());
+    expect(repeatedRetry.status).toBe(409);
+    expect(repeatedRetry.body.code).toBe('CONTRACT_NOT_FAILED');
   });
 
   it('lists and paginates only the owner\u2019s contracts', async () => {
@@ -122,7 +220,13 @@ describeWithDb('contract pipeline (database-backed)', () => {
     const actor = await registerActor(app);
     const upload = await uploadContract(actor);
     const contractId = upload.body.data.contract.id as string;
-    await waitForContractStatus(app, actor, contractId);
+    await waitForExpectedContractStatusAndCompletion(
+      app,
+      actor,
+      contractId,
+      'review',
+      processingTracker!,
+    );
 
     const deleted = await request(app)
       .delete(`/api/contracts/${contractId}`)

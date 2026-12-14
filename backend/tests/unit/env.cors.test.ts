@@ -15,7 +15,7 @@ function loadEnv(overrides: Partial<Record<(typeof CONTROLLED_ENV_KEYS)[number],
 
   Object.assign(process.env, {
     NODE_ENV: 'production',
-    MONGODB_URI: 'mongodb://127.0.0.1:27017/clauseguard-test',
+    MONGODB_URI: 'mongodb://127.0.0.1:27018/clauseguard_test_phase1_11917dae-114a-432b-8140-aec62de5e8c5',
     JWT_SECRET: 'test-only-secret-value-that-is-long-enough',
     FRONTEND_URL: 'https://app.example.com',
     RESEND_API_KEY: 'test-resend-key',

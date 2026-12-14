@@ -18,6 +18,14 @@ jest.mock('../../src/services/email.service', () => ({
 const app = createApp();
 const sendResetEmailMock = jest.mocked(sendPasswordResetEmail);
 
+function accessToken(response: { headers: Record<string, unknown> }): string {
+  const raw = response.headers['set-cookie'];
+  const cookies = Array.isArray(raw) ? raw as string[] : typeof raw === 'string' ? [raw] : [];
+  const cookie = cookies?.find((item) => item.startsWith('cg_access='));
+  if (!cookie) throw new Error('Expected an HttpOnly authentication cookie');
+  return decodeURIComponent(cookie.slice('cg_access='.length).split(';', 1)[0]);
+}
+
 describeWithDb('password reset flow (database-backed)', () => {
   beforeAll(async () => connectTestDatabase());
   beforeEach(() => sendResetEmailMock.mockReset().mockResolvedValue(true));
@@ -44,7 +52,7 @@ describeWithDb('password reset flow (database-backed)', () => {
     const token = new URL(emailCall.resetUrl).searchParams.get('token');
     if (!token) throw new Error('Expected a token in the email reset link');
 
-    return { oldJwt: registered.body.data.token as string, token };
+    return { oldJwt: accessToken(registered), token };
   }
 
   it('returns the same generic response for known and unknown addresses', async () => {
@@ -191,7 +199,7 @@ describeWithDb('password reset flow (database-backed)', () => {
     expect(
       (await request(app)
         .get('/api/auth/me')
-        .set('Authorization', `Bearer ${newPasswordLogin.body.data.token}`)).status,
+        .set('Authorization', `Bearer ${accessToken(newPasswordLogin)}`)).status,
     ).toBe(200);
 
     const reused = await request(app)

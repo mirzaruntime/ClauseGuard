@@ -4,6 +4,7 @@ import { logger } from '../../src/utils/logger';
 
 jest.mock('../../src/config/env', () => ({
   env: {
+    EMAIL_ENABLED: true,
     RESEND_API_KEY: 'test-resend-key',
     EMAIL_FROM: 'ClauseGuard <notifications@example.com>',
   },
@@ -22,6 +23,7 @@ describe('password reset email service', () => {
     fetchMock = jest.spyOn(global, 'fetch').mockReset();
     loggerMock.warn.mockClear();
     loggerMock.info.mockClear();
+    env.EMAIL_ENABLED = true;
     env.RESEND_API_KEY = 'test-resend-key';
     env.EMAIL_FROM = 'ClauseGuard <notifications@example.com>';
   });
@@ -132,6 +134,20 @@ describe('password reset email service', () => {
     });
     expect(JSON.stringify(loggerMock.warn.mock.calls)).not.toContain('never-log-this-token');
     expect(JSON.stringify(loggerMock.warn.mock.calls)).not.toContain('person@example.com');
+  });
+
+  it('skips delivery when email is explicitly disabled', async () => {
+    env.EMAIL_ENABLED = false;
+
+    await expect(
+      sendPasswordResetEmail({ to: 'person@example.com', resetUrl: 'https://app.example.com/reset-password' }),
+    ).resolves.toBe(false);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(loggerMock.warn).toHaveBeenCalledWith('auth.password_reset.email_skipped', {
+      provider: 'resend',
+      reasonCode: 'EMAIL_CONFIGURATION_MISSING',
+    });
   });
 
   it('fails safely on network errors', async () => {

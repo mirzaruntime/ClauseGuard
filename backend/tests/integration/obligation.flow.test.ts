@@ -7,9 +7,11 @@ import {
   disconnectTestDatabase,
 } from '../helpers/database';
 import {
+  createContractProcessingTracker,
   installStubAiProvider,
   registerActor,
-  waitForContractStatus,
+  requireCreatedReminder,
+  waitForExpectedContractStatusAndCompletion,
   type TestActor,
 } from '../helpers/api';
 import { buildTestPdf } from '../helpers/pdf';
@@ -17,13 +19,26 @@ import { resetAiProvider } from '../../src/services/ai';
 import { UPLOAD_FIELD_NAME } from '../../src/middleware/upload';
 
 const app = createApp();
+let processingTracker: ReturnType<typeof createContractProcessingTracker> | undefined;
 
 describeWithDb('obligation review workflow (database-backed)', () => {
   beforeAll(async () => connectTestDatabase());
-  beforeEach(() => installStubAiProvider());
+  beforeEach(() => {
+    processingTracker = createContractProcessingTracker();
+    installStubAiProvider();
+  });
   afterEach(async () => {
-    resetAiProvider();
-    await clearTestDatabase();
+    try {
+      await processingTracker?.waitForAll();
+    } finally {
+      try {
+        resetAiProvider();
+      } finally {
+        processingTracker?.restore();
+        processingTracker = undefined;
+        await clearTestDatabase();
+      }
+    }
   });
   afterAll(async () => disconnectTestDatabase());
 
@@ -38,7 +53,14 @@ describeWithDb('obligation review workflow (database-backed)', () => {
       });
 
     const contractId = upload.body.data.contract.id as string;
-    await waitForContractStatus(app, actor, contractId);
+    processingTracker?.track(contractId);
+    await waitForExpectedContractStatusAndCompletion(
+      app,
+      actor,
+      contractId,
+      'review',
+      processingTracker!,
+    );
 
     const list = await request(app).get('/api/obligations').set('Authorization', actor.auth());
     return { actor, obligationId: list.body.data.obligations[0].id as string };
@@ -113,6 +135,13 @@ describeWithDb('obligation review workflow (database-backed)', () => {
   it('cancels scheduled reminders when an obligation is rejected', async () => {
     const { actor, obligationId } = await seedObligation();
 
+    const confirmation = await request(app)
+      .patch(`/api/obligations/${obligationId}`)
+      .set('Authorization', actor.auth())
+      .send({ status: 'confirmed' });
+    expect(confirmation.status).toBe(200);
+    expect(confirmation.body.data.obligation.status).toBe('confirmed');
+
     const reminder = await request(app)
       .post('/api/reminders')
       .set('Authorization', actor.auth())
@@ -120,7 +149,7 @@ describeWithDb('obligation review workflow (database-backed)', () => {
         obligationId,
         reminderDate: new Date(Date.now() + 86_400_000).toISOString(),
       });
-    const reminderId = reminder.body.data.reminder.id as string;
+    const reminderId = requireCreatedReminder(reminder, 'obligation review setup').id;
 
     await request(app)
       .patch(`/api/obligations/${obligationId}`)

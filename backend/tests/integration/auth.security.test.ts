@@ -10,6 +10,7 @@ const app = createApp();
  */
 const PROTECTED_ROUTES: { name: string; call: () => Test }[] = [
   { name: 'GET /api/auth/me', call: () => request(app).get('/api/auth/me') },
+  { name: 'POST /api/auth/logout', call: () => request(app).post('/api/auth/logout') },
   { name: 'GET /api/contracts', call: () => request(app).get('/api/contracts') },
   { name: 'POST /api/contracts/upload', call: () => request(app).post('/api/contracts/upload') },
   { name: 'GET /api/obligations', call: () => request(app).get('/api/obligations') },

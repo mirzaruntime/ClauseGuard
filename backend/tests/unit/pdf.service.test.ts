@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
-import { normalizeText, truncateForAi } from '../../src/services/pdf.service';
+import { extractPdfText, normalizeText, truncateForAi } from '../../src/services/pdf.service';
 import { buildTestPdf, CORRUPT_PDF, NOT_A_PDF } from '../helpers/pdf';
 
 interface PdfRunnerResult {
@@ -22,7 +22,7 @@ function extractPdfTextOutsideJest(buffer: Buffer): PdfRunnerResult {
     timeout: 15_000,
     env: {
       NODE_ENV: 'test',
-      MONGODB_URI: 'mongodb://127.0.0.1:27017/clauseguard-test',
+      MONGODB_URI: 'mongodb://127.0.0.1:27018/clauseguard_test_phase1_11917dae-114a-432b-8140-aec62de5e8c5',
       JWT_SECRET: 'test-only-secret-value-that-is-long-enough-1234567890',
       BCRYPT_SALT_ROUNDS: '8',
       UPLOAD_DIR: 'tmp-test-uploads',
@@ -79,6 +79,49 @@ describe('truncateForAi', () => {
 });
 
 describe('extractPdfText', () => {
+  it('loads PDF.js as ESM in Jest and extracts the fixture text', async () => {
+    const result = await extractPdfText(buildTestPdf());
+
+    expect(result.text).toContain('Supplier');
+    expect(result.pageCount).toBe(1);
+    expect(result.truncated).toBe(false);
+    expect(result.characterCount).toBeGreaterThan(200);
+  });
+
+  it('shares one PDF.js first-load promise across concurrent callers', async () => {
+    const [first, second] = await Promise.all([
+      extractPdfText(buildTestPdf()),
+      extractPdfText(buildTestPdf()),
+    ]);
+
+    expect(first.text).toContain('Supplier');
+    expect(second.text).toContain('Supplier');
+  });
+
+  it('reports the original parser exception before translating it', async () => {
+    const originalErrors: unknown[] = [];
+    const warnings: Array<{ name: string; reason: string }> = [];
+
+    await expect(
+      extractPdfText(CORRUPT_PDF, {
+        onOriginalError: (error) => originalErrors.push(error),
+        onWarning: (warning) => warnings.push(warning),
+      }),
+    ).rejects.toMatchObject({ code: 'PDF_EXTRACTION_FAILED' });
+
+    expect(originalErrors).toHaveLength(1);
+    expect(originalErrors[0]).toMatchObject({
+      name: expect.any(String),
+      message: expect.any(String),
+      stack: expect.any(String),
+    });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toMatchObject({
+      name: expect.any(String),
+      reason: expect.any(String),
+    });
+  });
+
   it('rejects a file that is not a PDF', async () => {
     const result = extractPdfTextOutsideJest(NOT_A_PDF);
     expect(result.ok).toBe(false);
