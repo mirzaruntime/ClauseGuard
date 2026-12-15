@@ -129,16 +129,16 @@ export function ContractDetailPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--color-text-primary)]">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight break-words text-[var(--color-text-primary)]">
                   {contract.title}
                 </h1>
                 <ContractStatusBadge status={contract.status} />
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[var(--color-text-muted)] font-medium">
-                <span className="flex items-center gap-1 text-[var(--color-text-primary)]">
-                  <FileText className="h-3.5 w-3.5 text-[var(--color-text-faint)]" />
-                  <span className="font-mono">{contract.originalFileName}</span>
+                <span className="flex min-w-0 max-w-full items-center gap-1 text-[var(--color-text-primary)]">
+                  <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-faint)]" />
+                  <span className="break-all font-mono">{contract.originalFileName}</span>
                 </span>
                 <span>·</span>
                 <span>{formatFileSize(contract.fileSize)}</span>
@@ -204,21 +204,21 @@ export function ContractDetailPage() {
                 />
               ) : (
                 <Tabs defaultValue="potential">
-                  <TabsList className="mb-4">
-                    <TabsTrigger value="potential" className="gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-[var(--color-orange-text)]" />
-                      <span>Needs review</span>
+                  <TabsList className="mb-4 w-full sm:w-auto">
+                    <TabsTrigger value="potential" className="gap-2" title="Needs review">
+                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--color-orange-text)]" />
+                      <span className="min-w-0 truncate">Needs review</span>
                       {potential.length > 0 && (
-                        <span className="inline-flex items-center justify-center rounded-full bg-[var(--color-orange)] text-white px-2 py-0.2 text-[10px] font-bold">
+                        <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--color-orange)] text-white px-2 py-0.2 text-[10px] font-bold">
                           {potential.length}
                         </span>
                       )}
                     </TabsTrigger>
-                    <TabsTrigger value="reviewed" className="gap-2">
-                      <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-success)]" />
-                      <span>Reviewed obligations</span>
+                    <TabsTrigger value="reviewed" className="gap-2" title="Reviewed obligations">
+                      <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--color-success)]" />
+                      <span className="min-w-0 truncate">Reviewed obligations</span>
                       {reviewed.length > 0 && (
-                        <span className="inline-flex items-center justify-center rounded-full bg-[var(--color-surface-subtle)] px-2 py-0.2 text-[10px] font-semibold text-[var(--color-text-primary)]">
+                        <span className="inline-flex shrink-0 items-center justify-center rounded-full bg-[var(--color-surface-subtle)] px-2 py-0.2 text-[10px] font-semibold text-[var(--color-text-primary)]">
                           {reviewed.length}
                         </span>
                       )}

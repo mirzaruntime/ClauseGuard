@@ -39,7 +39,7 @@ export function ContractMetadata({ contract }: { contract: Contract }) {
               <FileText className="h-3.5 w-3.5 text-[var(--color-text-faint)]" />
               File name
             </span>
-            <span className="font-medium text-[var(--color-text-primary)] truncate max-w-[180px]" title={contract.originalFileName}>
+            <span className="min-w-0 font-medium text-[var(--color-text-primary)] truncate max-w-[180px]" title={contract.originalFileName}>
               {contract.originalFileName}
             </span>
           </div>
@@ -106,7 +106,7 @@ export function ContractMetadata({ contract }: { contract: Contract }) {
               {contract.parties.map((party) => (
                 <span
                   key={party}
-                  className="inline-flex items-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-primary)]"
+                  className="inline-flex max-w-full items-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-subtle)] px-2 py-0.5 text-left text-[11px] font-medium text-[var(--color-text-primary)] [overflow-wrap:anywhere]"
                 >
                   {party}
                 </span>

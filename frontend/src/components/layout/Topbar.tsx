@@ -23,10 +23,10 @@ export function Topbar() {
   return (
     <header className="glass-floating sticky top-0 z-30 flex h-15 shrink-0 items-center justify-between border-b border-[var(--color-border)] px-4 sm:px-6">
       <div className="flex items-center gap-3">
-        <div className="lg:hidden">
+        <div className="md:hidden">
           <Logo iconOnly />
         </div>
-        <div className="hidden lg:flex items-center gap-2 text-xs">
+        <div className="hidden xl:flex items-center gap-2 text-xs">
           <span className="font-semibold text-[var(--color-text-primary)] flex items-center gap-1.5">
             <Shield className="h-3.5 w-3.5 text-[var(--color-text-primary)]" />
             ClauseGuard

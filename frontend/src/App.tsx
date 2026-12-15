@@ -129,7 +129,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ThemeBootstrap />
-      <div className="min-h-screen">
+      <div className="min-h-svh">
         <AppRoutes />
       </div>
     </BrowserRouter>

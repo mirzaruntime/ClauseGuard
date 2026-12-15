@@ -12,7 +12,7 @@ export function PaginationBar({
   if (pagination.totalPages <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between border-t border-[var(--color-border)] px-1 pt-4">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--color-border)] px-1 pt-4">
       <p className="text-sm text-[var(--color-text-muted)]">
         Page <span className="font-medium text-[var(--color-text-primary)]">{pagination.page}</span> of{' '}
         {pagination.totalPages} · {pagination.total} total

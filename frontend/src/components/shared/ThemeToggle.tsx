@@ -31,11 +31,11 @@ export function ThemeToggle({ className, compact = false }: { className?: string
             aria-pressed={isActive}
             onClick={() => setTheme(value)}
             className={cn(
-              'inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)]',
+              'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-[var(--radius-md)] px-2.5 py-1.5 text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--color-surface)] sm:min-h-0 sm:min-w-0',
               isActive
                 ? 'bg-[var(--color-navy)] text-white shadow-[var(--shadow-xs)]'
                 : 'text-[var(--color-text-muted)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]',
-              compact && 'min-h-8 min-w-8 px-2',
+              compact && 'min-h-11 min-w-11 px-2 sm:min-h-8 sm:min-w-8',
             )}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />

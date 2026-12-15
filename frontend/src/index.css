@@ -321,7 +321,6 @@ html[data-theme='dark'] {
 
   .floating-glass,
   .glass-floating {
-    position: relative;
     isolation: isolate;
     background-color: var(--glass-floating);
     background-image: none;

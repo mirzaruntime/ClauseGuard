@@ -40,13 +40,13 @@ export function Hero() {
         </motion.p>
 
         <motion.div {...rise(0.24)} className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <Button asChild size="lg" variant="accent">
+          <Button asChild size="lg" variant="accent" className="w-full sm:w-auto">
             <Link to="/register">
               Get started free
               <ArrowRight className="h-4 w-4" />
             </Link>
           </Button>
-          <Button asChild size="lg" variant="secondary">
+          <Button asChild size="lg" variant="secondary" className="w-full sm:w-auto">
             <a href="#how-it-works">See how it works</a>
           </Button>
         </motion.div>

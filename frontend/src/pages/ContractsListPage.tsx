@@ -146,7 +146,7 @@ export function ContractsListPage() {
                 variant="outline"
                 size="icon"
                 onClick={toggleSortOrder}
-                className="h-9 w-9"
+                className="h-11 w-11 sm:h-9 sm:w-9"
                 aria-label={`Sort ${sortOrder === 'asc' ? 'ascending' : 'descending'}`}
                 aria-pressed={sortOrder === 'asc'}
                 title={`Sort order: ${sortOrder === 'asc' ? 'Ascending' : 'Descending'}`}
@@ -284,6 +284,13 @@ export function ContractsListPage() {
               <>
                 <div className="hidden lg:block">
                   <Table>
+                    <colgroup>
+                      <col className="w-[38%]" />
+                      <col className="w-[16%]" />
+                      <col className="w-[16%]" />
+                      <col className="w-[16%]" />
+                      <col className="w-[14%]" />
+                    </colgroup>
                     <TableHeader className="bg-[var(--color-surface-subtle)]">
                       <TableRow>
                         <TableHead className="min-w-0">Contract</TableHead>

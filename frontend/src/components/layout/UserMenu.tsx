@@ -30,7 +30,7 @@ export function UserMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
-          className="glass-control flex h-8 w-8 items-center justify-center rounded-full text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--glass-floating)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] cursor-pointer"
+          className="glass-control flex h-10 w-10 items-center justify-center rounded-full text-xs font-medium text-[var(--color-text-primary)] transition-colors hover:bg-[var(--glass-floating)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-focus)] cursor-pointer sm:h-8 sm:w-8"
           aria-label="Account menu"
         >
           {initials(user.name)}

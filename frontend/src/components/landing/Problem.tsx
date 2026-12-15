@@ -32,7 +32,7 @@ export function Problem() {
           title="Contracts are full of commitments no one is tracking"
           description="Most teams find out about a missed obligation after it's already a problem."
         />
-        <div className="mt-14 grid grid-cols-1 gap-6 sm:grid-cols-3">
+        <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3">
           {POINTS.map((point, i) => (
             <Reveal key={point.title} delay={i * 0.08}>
               <div className="h-full rounded-[var(--radius-lg)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">

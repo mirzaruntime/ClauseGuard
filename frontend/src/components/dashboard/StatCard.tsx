@@ -35,7 +35,7 @@ export function StatCard({
     )}>
       {/* Label + Icon row */}
       <div className="flex min-h-7 items-center justify-between gap-2">
-        <p className="min-w-0 truncate text-xs font-medium leading-4 text-[var(--color-text-muted)]">
+        <p className="min-w-0 text-xs font-medium leading-4 break-words text-[var(--color-text-muted)] sm:truncate">
           {label}
         </p>
         <span className={cn(
@@ -56,7 +56,7 @@ export function StatCard({
         </p>
         <p
           aria-hidden={!hint}
-          className="mt-2 min-h-4 truncate text-[10px] sm:text-[11px] leading-4 text-[var(--color-text-faint)]"
+          className="mt-2 min-h-4 text-[10px] sm:text-[11px] leading-4 break-words text-[var(--color-text-faint)] sm:truncate"
           title={hint}
         >
           {hint}

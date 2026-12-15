@@ -49,7 +49,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 py-12">
+    <div className="relative flex min-h-svh items-center justify-center bg-[var(--color-bg)] px-4 py-12">
       <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
         <ThemeToggle compact />
       </div>

@@ -88,18 +88,18 @@ export function ObligationCard({
       </div>
 
       {(canComplete || canReject || canRestore) && (
-        <div className="flex flex-col gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-3 sm:flex-row sm:justify-between sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
             {canComplete && onComplete && (
               <Button size="sm" variant="primary" onClick={onComplete} isLoading={isPending}>
                 <Check className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline ml-1.5">Complete</span>
+                <span className="ml-1.5">Complete</span>
               </Button>
             )}
             {canRestore && onRestore && (
               <Button size="sm" variant="secondary" onClick={onRestore} isLoading={isPending}>
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline ml-1.5">Restore</span>
+                <span className="ml-1.5">Restore</span>
               </Button>
             )}
           </div>
@@ -110,17 +110,17 @@ export function ObligationCard({
               variant="ghost"
               onClick={onReject}
               disabled={isPending}
-              className="text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] sm:ml-auto"
+              className="text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] ml-auto sm:ml-auto"
             >
               <X className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline ml-1">Reject</span>
+              <span className="ml-1">Reject</span>
             </Button>
           )}
 
           {isCompleted && (
             <span className="inline-flex items-center gap-1.5 text-xs text-[var(--color-success)] ml-auto font-semibold">
               <CheckCircle2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Completed</span>
+              <span>Completed</span>
             </span>
           )}
         </div>

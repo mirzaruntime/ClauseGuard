@@ -179,7 +179,7 @@ export function UploadStatusPanel({
                 {reached && !active ? <CheckCircle2 className="h-3.5 w-3.5" /> : i + 1}
               </span>
               <span
-                className={`hidden truncate text-xs sm:inline ${
+                className={`sr-only sm:not-sr-only sm:inline sm:truncate text-xs ${
                   reached ? 'font-semibold text-[var(--color-text-primary)]' : 'text-[var(--color-text-faint)]'
                 }`}
               >

@@ -27,11 +27,11 @@ export function ReminderCard({
             <BellRing className="h-4.5 w-4.5" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <p className="text-sm sm:text-base font-bold text-[var(--color-text-primary)]">
                 {formatDateTime(reminder.reminderDate)}
               </p>
-              <span className="inline-flex items-center gap-1 rounded bg-[var(--color-surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)] border border-[var(--color-border)]">
+              <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-[var(--color-surface-subtle)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)] border border-[var(--color-border)]">
                 {isEmail ? <Mail className="h-2.5 w-2.5" /> : <Terminal className="h-2.5 w-2.5" />}
                 {isEmail ? 'Email dispatch' : 'System log'}
               </span>
@@ -54,7 +54,7 @@ export function ReminderCard({
       </div>
 
       {canModify && (
-        <div className="flex items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-2.5 sm:px-5 rounded-b-[var(--radius-lg)]">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-2.5 sm:px-5 rounded-b-[var(--radius-lg)]">
           <Button size="sm" variant="secondary" onClick={onEdit} disabled={isPending}>
             <Pencil className="h-3.5 w-3.5" />
             Edit schedule

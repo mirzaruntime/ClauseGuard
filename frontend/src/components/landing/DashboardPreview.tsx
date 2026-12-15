@@ -28,8 +28,8 @@ export function DashboardPreview() {
               {STATS.map((stat) => (
                 <div key={stat.label} className="rounded-[var(--radius-lg)] border border-[var(--color-border)] p-5">
                   <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-[var(--color-text-muted)]">{stat.label}</p>
-                    <span className="flex h-8 w-8 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-navy)]/5">
+                    <p className="min-w-0 text-sm font-medium text-[var(--color-text-muted)]">{stat.label}</p>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--radius-sm)] bg-[var(--color-navy)]/5">
                       <stat.icon className="h-4 w-4 text-[var(--color-text-primary)]" />
                     </span>
                   </div>

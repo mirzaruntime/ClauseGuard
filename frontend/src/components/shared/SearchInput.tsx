@@ -20,7 +20,7 @@ export function SearchInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="pl-9 pr-8 bg-[var(--color-surface)] focus:bg-[var(--color-surface)] text-sm h-9"
+        className="pl-9 pr-8 bg-[var(--color-surface)] focus:bg-[var(--color-surface)]"
         aria-label={placeholder}
       />
       {value && (

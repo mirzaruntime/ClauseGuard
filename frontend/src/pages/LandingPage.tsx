@@ -13,7 +13,7 @@ import { Footer } from '@/components/landing/Footer';
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-[var(--color-bg)]">
+    <div className="min-h-svh bg-[var(--color-bg)]">
       <LandingNav />
       <main>
         <Hero />

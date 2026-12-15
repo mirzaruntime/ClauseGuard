@@ -93,15 +93,15 @@ export function AISuggestionCard({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="flex gap-2">
+      <div className="flex flex-wrap items-center gap-2 border-t border-[var(--color-border)] bg-[var(--color-surface-subtle)]/50 px-4 py-3 sm:flex-row sm:justify-between sm:px-5">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="accent" onClick={onConfirm} isLoading={isPending}>
             <Check className="h-3.5 w-3.5" />
-            <span className="ml-1.5 hidden sm:inline">Confirm</span>
+            <span className="ml-1.5">Confirm</span>
           </Button>
           <Button size="sm" variant="secondary" onClick={onEdit} disabled={isPending}>
             <Pencil className="h-3.5 w-3.5" />
-            <span className="ml-1.5 hidden sm:inline">Edit</span>
+            <span className="ml-1.5">Edit</span>
           </Button>
         </div>
         <Button
@@ -109,9 +109,10 @@ export function AISuggestionCard({
           variant="outline"
           onClick={onReject}
           disabled={isPending}
-          className="border-[var(--color-danger-border)] text-[var(--color-danger)] hover:border-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)] flex-shrink-0"
+          className="border-[var(--color-danger-border)] text-[var(--color-danger)] hover:border-[var(--color-danger)] hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger)] flex-shrink-0 ml-auto sm:ml-0"
         >
           <X className="h-3.5 w-3.5" />
+          <span className="ml-1.5">Reject</span>
         </Button>
       </div>
     </Card>

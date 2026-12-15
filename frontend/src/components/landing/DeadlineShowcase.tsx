@@ -39,8 +39,8 @@ export function DeadlineShowcase() {
               <ul className="mt-4 space-y-3">
                 {ITEMS.map((item) => (
                   <li key={item.label} className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-[var(--color-surface)] px-3.5 py-3">
-                    <span className="text-sm text-[var(--color-text-primary)]">{item.label}</span>
-                    <span className={`flex items-center gap-1.5 text-xs font-medium ${TONE_TEXT[item.tone]}`}>
+                    <span className="min-w-0 text-sm text-[var(--color-text-primary)]">{item.label}</span>
+                    <span className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs font-medium ${TONE_TEXT[item.tone]}`}>
                       <span className={`h-1.5 w-1.5 rounded-full ${TONE_DOT[item.tone]}`} />
                       {item.date}
                     </span>

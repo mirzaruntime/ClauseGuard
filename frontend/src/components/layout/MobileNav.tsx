@@ -2,12 +2,12 @@ import { NavLink } from 'react-router-dom';
 import { NAV_ITEMS } from './navItems';
 import { cn } from '@/lib/utils';
 
-/** Fixed bottom tab bar for small screens — replaces the sidebar under lg. */
+/** Fixed bottom tab bar for small screens — replaces the sidebar under md. */
 export function MobileNav() {
   return (
     <nav
       aria-label="Primary"
-      className="glass-floating fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-[var(--color-border)] lg:hidden"
+      className="glass-floating fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t border-[var(--color-border)] md:hidden"
       style={{
         paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 0.2rem)',
       }}
@@ -33,7 +33,7 @@ export function MobileNav() {
                   isActive ? 'text-[var(--color-orange)]' : 'text-[var(--color-text-faint)]',
                 )}
               />
-              <span className="max-w-[64px] truncate">{label}</span>
+              <span className="max-w-full truncate px-0.5">{label}</span>
             </>
           )}
         </NavLink>

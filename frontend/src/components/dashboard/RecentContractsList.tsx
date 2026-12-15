@@ -18,9 +18,7 @@ export function RecentContractsList({ contracts }: { contracts: Contract[] }) {
   }
 
   return (
-    /* Wrapper with overflow handling for horizontal scroll on small screens */
-    <div className="overflow-x-auto">
-      <ul className="divide-y divide-[var(--color-border-subtle)] min-w-max">
+    <ul className="min-w-0 divide-y divide-[var(--color-border-subtle)]">
         {contracts.map((contract) => (
           <li key={contract.id}>
             <Link
@@ -50,7 +48,6 @@ export function RecentContractsList({ contracts }: { contracts: Contract[] }) {
             </Link>
           </li>
         ))}
-      </ul>
-    </div>
+    </ul>
   );
 }

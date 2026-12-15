@@ -23,10 +23,10 @@ export function ContractCard({ contract }: { contract: Contract }) {
             <FileText className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-link)]">
+            <p className="line-clamp-2 break-words text-sm font-semibold text-[var(--color-text-primary)] transition-colors group-hover:text-[var(--color-link)]">
               {contract.title}
             </p>
-            <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]" title={contract.originalFileName}>
+            <p className="mt-1 break-all line-clamp-2 text-xs text-[var(--color-text-muted)]" title={contract.originalFileName}>
               {contract.originalFileName}
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--color-text-faint)]">
@@ -41,7 +41,7 @@ export function ContractCard({ contract }: { contract: Contract }) {
         </div>
 
         {contract.parties.length > 0 && (
-          <p className="truncate text-xs text-[var(--color-text-muted)]" title={contract.parties.join(', ')}>
+          <p className="line-clamp-2 break-words text-xs text-[var(--color-text-muted)]" title={contract.parties.join(', ')}>
             <span className="font-medium text-[var(--color-text-faint)]">Parties</span>
             <span className="mx-1.5" aria-hidden="true">·</span>
             {contract.parties.join(', ')}

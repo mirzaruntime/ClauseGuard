@@ -62,7 +62,7 @@ export function Toaster() {
           );
         })}
       </AnimatePresence>
-      <ToastPrimitive.Viewport className="fixed top-4 right-4 z-[100] flex w-full max-w-sm flex-col gap-2 outline-none" />
+      <ToastPrimitive.Viewport className="fixed inset-x-4 top-4 z-[100] flex flex-col gap-2 outline-none sm:left-auto sm:right-4 sm:w-full sm:max-w-sm" />
     </ToastPrimitive.Provider>
   );
 }

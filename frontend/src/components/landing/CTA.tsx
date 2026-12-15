@@ -16,7 +16,7 @@ export function CTA() {
               Upload your first contract in under a minute. No credit card required.
             </p>
             <div className="mt-8 flex justify-center">
-              <Button asChild size="lg" variant="accent">
+              <Button asChild size="lg" variant="accent" className="w-full sm:w-auto">
                 <Link to="/register">
                   Get started free
                   <ArrowRight className="h-4 w-4" />

@@ -21,8 +21,8 @@ export function ReviewShowcase() {
               </div>
               <ul className="mt-4 divide-y divide-[var(--color-border)]">
                 {ROWS.map((row) => (
-                  <li key={row.title} className="flex items-center justify-between gap-3 py-3">
-                    <span className="flex items-center gap-2 text-sm text-[var(--color-text-primary)]">
+                  <li key={row.title} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+                    <span className="flex min-w-0 items-center gap-2 text-sm text-[var(--color-text-primary)]">
                       {row.tone === 'success' ? (
                         <Check className="h-4 w-4 text-[var(--color-success)]" />
                       ) : (
@@ -33,8 +33,8 @@ export function ReviewShowcase() {
                     <span
                       className={
                         row.tone === 'success'
-                          ? 'rounded-full bg-[var(--color-success-bg)] px-2.5 py-1 text-xs font-medium text-[var(--color-success)]'
-                          : 'rounded-full bg-[var(--color-warning-bg)] px-2.5 py-1 text-xs font-medium text-[var(--color-warning)]'
+                          ? 'shrink-0 whitespace-nowrap rounded-full bg-[var(--color-success-bg)] px-2.5 py-1 text-xs font-medium text-[var(--color-success)]'
+                          : 'shrink-0 whitespace-nowrap rounded-full bg-[var(--color-warning-bg)] px-2.5 py-1 text-xs font-medium text-[var(--color-warning)]'
                       }
                     >
                       {row.status}

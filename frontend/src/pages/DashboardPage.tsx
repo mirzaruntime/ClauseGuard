@@ -152,7 +152,7 @@ export function DashboardPage() {
                       to="/obligations?status=potential"
                       className="flex items-center gap-1 text-xs font-medium text-[var(--color-link)] hover:text-[var(--color-text-primary)] transition-colors shrink-0"
                     >
-                      <span className="hidden sm:inline">View all</span>
+                      <span>View all</span>
                       <ArrowRight className="h-3 w-3" />
                     </Link>
                   </CardHeader>
@@ -186,7 +186,7 @@ export function DashboardPage() {
                       to="/contracts"
                       className="flex items-center gap-1 text-xs font-medium text-[var(--color-link)] hover:text-[var(--color-text-primary)] transition-colors shrink-0"
                     >
-                      <span className="hidden sm:inline">All contracts</span>
+                      <span>All contracts</span>
                       <ArrowRight className="h-3 w-3" />
                     </Link>
                   </CardHeader>
@@ -205,8 +205,8 @@ export function DashboardPage() {
               </FadeUp>
             </div>
 
-            {/* Right: Deadlines, Obligation health, Reminders (visible on lg+) */}
-            <div className="space-y-5 sm:space-y-6 lg:block hidden">
+            {/* Right: Deadlines, Obligation health, Reminders — stacked below on <lg */}
+            <div className="space-y-5 sm:space-y-6">
 
               {/* E. Approaching deadlines */}
               <FadeUp delay={0.16}>

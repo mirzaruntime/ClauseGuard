@@ -105,7 +105,7 @@ export function ObligationsPage() {
                 type="button"
                 onClick={() => setStatus(pill.value === 'all' ? undefined : (pill.value as ObligationStatus))}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer select-none border',
+                  'inline-flex min-h-11 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all duration-150 cursor-pointer select-none border sm:min-h-0',
                   isActive
                     ? 'bg-[var(--color-navy)] text-white border-[var(--color-navy)] shadow-xs'
                     : 'bg-[var(--color-surface)] text-[var(--color-text-muted)] border-[var(--color-border)] hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-text-primary)]',
@@ -152,7 +152,7 @@ export function ObligationsPage() {
                   variant="secondary"
                   size="sm"
                   onClick={toggleSortOrder}
-                  className="h-9 px-2.5 shrink-0"
+                  className="h-11 px-2.5 shrink-0 sm:h-9"
                   title={`Sort order: ${sortOrder === 'asc' ? 'Ascending' : 'Descending'}`}
                 >
                   {sortOrder === 'asc' ? (

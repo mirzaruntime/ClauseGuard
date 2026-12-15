@@ -35,9 +35,7 @@ export function PendingReviewList({ obligations }: { obligations: Obligation[] }
   }
 
   return (
-    /* Wrapper with overflow handling for horizontal scroll on small screens */
-    <div className="overflow-x-auto">
-      <ul className="space-y-0 divide-y divide-[var(--color-border-subtle)] min-w-max">
+    <ul className="min-w-0 space-y-0 divide-y divide-[var(--color-border-subtle)]">
         {obligations.map((obligation) => (
           <li key={obligation.id}>
             <Link
@@ -82,7 +80,6 @@ export function PendingReviewList({ obligations }: { obligations: Obligation[] }
             </Link>
           </li>
         ))}
-      </ul>
-    </div>
+    </ul>
   );
 }
